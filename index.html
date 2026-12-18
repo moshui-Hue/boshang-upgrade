@@ -420,14 +420,41 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script src="sdk.global.js"></script>
 <script>
-/* ============ 云服务初始化 ============ */
-const CLOUD = WorkBuddyCloud.createWorkBuddyCloud({
-  endpoint: "https://wbapp-kvghjpdvxifzfqysbzsw0u.app.workbuddy.host",
-  oauthRelayBaseUrl: "https://www.workbuddy.cn/v2/as/genie-baas/oauth",
-  publishableKey: "wbpk_KVgHJpdVXIFZFQYSbzsw0u_SwjCQBc2JMxyy2bSTYmH3NW6I7yg2tAo"
-});
+/* ============ 云服务初始化（本地SDK优先，CDN兜底） ============ */
+var CLOUD=null;
+function initCloudSDK(cb){
+  if(window.WorkBuddyCloud){
+    CLOUD=WorkBuddyCloud.createWorkBuddyCloud({
+      endpoint: "https://wbapp-kvghjpdvxifzfqysbzsw0u.app.workbuddy.host",
+      oauthRelayBaseUrl: "https://www.workbuddy.cn/v2/as/genie-baas/oauth",
+      publishableKey: "wbpk_KVgHJpdVXIFZFQYSbzsw0u_SwjCQBc2JMxyy2bSTYmH3NW6I7yg2tAo"
+    });
+    cb();
+  }else{
+    var s=document.createElement("script");
+    s.src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js";
+    s.onload=function(){
+      if(!window.WorkBuddyCloud){
+        var m=document.getElementById("auth-msg");
+        if(m) m.textContent="云服务加载失败，请检查网络后刷新页面";
+        return;
+      }
+      CLOUD=WorkBuddyCloud.createWorkBuddyCloud({
+        endpoint: "https://wbapp-kvghjpdvxifzfqysbzsw0u.app.workbuddy.host",
+        oauthRelayBaseUrl: "https://www.workbuddy.cn/v2/as/genie-baas/oauth",
+        publishableKey: "wbpk_KVgHJpdVXIFZFQYSbzsw0u_SwjCQBc2JMxyy2bSTYmH3NW6I7yg2tAo"
+      });
+      cb();
+    };
+    s.onerror=function(){
+      var m=document.getElementById("auth-msg");
+      if(m) m.textContent="云服务加载失败，请检查网络后刷新页面";
+    };
+    document.head.appendChild(s);
+  }
+}
 const CURRENT_USER = { uid:null, name:"", position:"", role:"user" };
 </script>
 <script>
@@ -1275,7 +1302,8 @@ function clearAll(){
   document.getElementById(id).addEventListener("input",()=>{ renderAreaHint(); renderQuote(); });
 });
 
-/* 页面加载：启动登录检查 + 版本号 + 欢迎页 */
+/* 页面加载：等 SDK 就绪后启动登录检查 */
+initCloudSDK(function(){
 (async function(){
   const el=document.getElementById("app-ver");
   if(el) el.textContent=APP_VERSION;
@@ -1295,6 +1323,7 @@ function clearAll(){
   }catch(e){}
   // 未登录：显示登录页（默认已显示）
 })();
+});
 function closeWelcome(){
   const m=document.getElementById("welcome-modal");
   if(m){ m.classList.remove("open"); setTimeout(()=>{ m.style.display="none"; },300); }
@@ -1356,18 +1385,24 @@ function switchAuthTab(tab){
 }
 function authPhoneOk(){ return /^1\d{10}$/.test(document.getElementById("auth-phone").value); }
 async function sendOtp(){
+  const msg=document.getElementById("auth-msg");
+  if(!CLOUD){ msg.style.color="var(--danger)"; msg.textContent="云服务未就绪，请刷新页面重试"; return; }
   const phone=document.getElementById("auth-phone").value;
-  if(!authPhoneOk()){ document.getElementById("auth-msg").textContent="请输入正确的 11 位手机号"; return; }
+  if(!authPhoneOk()){ msg.style.color="var(--danger)"; msg.textContent="请输入正确的 11 位手机号"; return; }
   const btn=document.getElementById("otp-btn");
   btn.disabled=true; btn.textContent="发送中…";
-  const { data, error } = await CLOUD.auth.sendOtp({ phone });
-  if(error){ btn.disabled=false; btn.textContent="获取验证码"; document.getElementById("auth-msg").textContent="发送失败："+error.message; return; }
-  OTP_PENDING={ phone, verificationId:data.verificationId, isExistingUser:data.isExistingUser };
-  btn.disabled=false; btn.textContent="已发送 ✓";
-  document.getElementById("auth-msg").style.color="var(--brand)";
-  document.getElementById("auth-msg").textContent="验证码已发送，请查收短信";
+  try{
+    const { data, error } = await CLOUD.auth.sendOtp({ phone });
+    if(error){ btn.disabled=false; btn.textContent="获取验证码"; msg.style.color="var(--danger)"; msg.textContent="发送失败："+error.message; return; }
+    OTP_PENDING={ phone, verificationId:data.verificationId, isExistingUser:data.isExistingUser };
+    btn.disabled=false; btn.textContent="已发送 ✓";
+    msg.style.color="var(--brand)";
+    msg.textContent="验证码已发送，请查收短信";
+  }catch(e){ btn.disabled=false; btn.textContent="获取验证码"; msg.style.color="var(--danger)"; msg.textContent="网络错误："+e.message; }
 }
 async function doAuth(){
+  const msg=document.getElementById("auth-msg");
+  if(!CLOUD){ msg.style.color="var(--danger)"; msg.textContent="云服务未就绪，请刷新页面重试"; return; }
   const phone=document.getElementById("auth-phone").value;
   const msg=document.getElementById("auth-msg");
   if(!authPhoneOk()){ msg.style.color="var(--danger)"; msg.textContent="请输入正确的 11 位手机号"; return; }
@@ -1381,10 +1416,10 @@ async function doAuth(){
       const otp=document.getElementById("auth-otp").value;
       if(!OTP_PENDING || OTP_PENDING.phone!==phone){ msg.style.color="var(--danger)"; msg.textContent="请先获取验证码"; return; }
       if(otp.length!==6){ msg.style.color="var(--danger)"; msg.textContent="请输入 6 位验证码"; return; }
-      const { data:session, error } = await CLOUD.auth.verifyOtp({
-        phone:OTP_PENDING.phone, verificationId:OTP_PENDING.verificationId,
-        isExistingUser:OTP_PENDING.isExistingUser, token:otp, password:"123456"
-      });
+      const otpParams={ phone:OTP_PENDING.phone, verificationId:OTP_PENDING.verificationId,
+        isExistingUser:OTP_PENDING.isExistingUser, token:otp };
+      if(!OTP_PENDING.isExistingUser) otpParams.password="123456";
+      const { data:session, error } = await CLOUD.auth.verifyOtp(otpParams);
       if(error){ msg.style.color="var(--danger)"; msg.textContent="注册失败："+error.message; return; }
       OTP_PENDING=null;
       await afterLogin(session);
