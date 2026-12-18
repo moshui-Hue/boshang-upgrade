@@ -209,7 +209,6 @@
     </div>
     <div style="display:flex;gap:8px;margin-bottom:18px;">
       <button id="tab-login" class="btn" style="flex:1;" onclick="switchAuthTab('login')">登录</button>
-      <button id="tab-signup" class="btn ghost" style="flex:1;" onclick="switchAuthTab('signup')">注册</button>
     </div>
     <div class="field" style="margin-bottom:12px;">
       <label>手机号</label>
@@ -218,13 +217,6 @@
     <div class="field" id="pwd-field" style="margin-bottom:12px;">
       <label>密码</label>
       <input type="password" id="auth-pwd" placeholder="密码（初始 123456）">
-    </div>
-    <div id="otp-field" style="display:none;margin-bottom:12px;">
-      <label>验证码</label>
-      <div class="inline">
-        <input type="text" id="auth-otp" placeholder="6 位验证码" maxlength="6" style="flex:2;">
-        <button class="btn ghost small" id="otp-btn" onclick="sendOtp()">获取验证码</button>
-      </div>
     </div>
     <button class="btn" style="width:100%;padding:12px;font-size:15px;" id="auth-submit" onclick="doAuth()">登 录</button>
     <div id="auth-msg" style="font-size:12px;color:var(--danger);margin-top:10px;min-height:16px;text-align:center;"></div>
@@ -244,7 +236,7 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.0.5</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.0.6</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
       <button class="btn ghost" style="width:auto;padding:8px 18px;" onclick="signOut()">退出登录</button>
@@ -618,7 +610,7 @@ const REGIONS=[
   {id:"install", name:"临沂本地 · 含安装（C端业主）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="1.0.5";   // 系统升级版本号
+const APP_VERSION="1.0.6";   // 系统升级版本号
 const UPGRADE_URL="https://moshui-Hue.github.io/boshang-upgrade/";  // GitHub Pages 地址，升级源
 
 const state={region:"national", doortype:"推拉门", series:null, color:null, glass:"单玻",
@@ -1373,58 +1365,26 @@ function doUpgrade(html, latest){
 }
 
 /* ============ 用户系统 + 云端 ============ */
-let AUTH_TAB="login", OTP_PENDING=null;
+let AUTH_TAB="login";
 function switchAuthTab(tab){
-  AUTH_TAB=tab;
-  document.getElementById("tab-login").className=tab==="login"?"btn":"btn ghost";
-  document.getElementById("tab-signup").className=tab==="signup"?"btn":"btn ghost";
-  document.getElementById("pwd-field").style.display=tab==="login"?"":"none";
-  document.getElementById("otp-field").style.display=tab==="signup"?"":"none";
-  document.getElementById("auth-submit").textContent=tab==="login"?"登 录":"注 册";
+  AUTH_TAB="login";
+  document.getElementById("pwd-field").style.display="";
+  document.getElementById("auth-submit").textContent="登 录";
   document.getElementById("auth-msg").textContent="";
 }
 function authPhoneOk(){ return /^1\d{10}$/.test(document.getElementById("auth-phone").value); }
 /* 云服务要求 E.164 格式：+86 + 11位手机号 */
 function e164(phone){ return "+86"+phone.replace(/^\+?86/, ""); }
-async function sendOtp(){
-  const msg=document.getElementById("auth-msg");
-  if(!CLOUD){ msg.style.color="var(--danger)"; msg.textContent="云服务未就绪，请刷新页面重试"; return; }
-  const phone=document.getElementById("auth-phone").value;
-  if(!authPhoneOk()){ msg.style.color="var(--danger)"; msg.textContent="请输入正确的 11 位手机号"; return; }
-  const btn=document.getElementById("otp-btn");
-  btn.disabled=true; btn.textContent="发送中…";
-  try{
-    const { data, error } = await CLOUD.auth.sendOtp({ phone: e164(phone) });
-    if(error){ btn.disabled=false; btn.textContent="获取验证码"; msg.style.color="var(--danger)"; msg.textContent="发送失败："+error.message; return; }
-    OTP_PENDING={ phone: e164(phone), verificationId:data.verificationId, isExistingUser:data.isExistingUser };
-    btn.disabled=false; btn.textContent="已发送 ✓";
-    msg.style.color="var(--brand)";
-    msg.textContent="验证码已发送，请查收短信";
-  }catch(e){ btn.disabled=false; btn.textContent="获取验证码"; msg.style.color="var(--danger)"; msg.textContent="网络错误："+e.message; }
-}
 async function doAuth(){
   if(!CLOUD){ document.getElementById("auth-msg").style.color="var(--danger)"; document.getElementById("auth-msg").textContent="云服务未就绪，请刷新页面重试"; return; }
   const phone=document.getElementById("auth-phone").value;
   const msg=document.getElementById("auth-msg");
   if(!authPhoneOk()){ msg.style.color="var(--danger)"; msg.textContent="请输入正确的 11 位手机号"; return; }
   try{
-    if(AUTH_TAB==="login"){
-      const pwd=document.getElementById("auth-pwd").value||"123456";
-      const { data:session, error } = await CLOUD.auth.signInWithPassword({ phone: e164(phone), password:pwd });
-      if(error){ msg.style.color="var(--danger)"; msg.textContent="手机号或密码错误"; return; }
-      await afterLogin(session);
-    }else{
-      const otp=document.getElementById("auth-otp").value;
-      if(!OTP_PENDING || OTP_PENDING.phone!==e164(phone)){ msg.style.color="var(--danger)"; msg.textContent="请先获取验证码"; return; }
-      if(otp.length!==6){ msg.style.color="var(--danger)"; msg.textContent="请输入 6 位验证码"; return; }
-      const otpParams={ phone:OTP_PENDING.phone, verificationId:OTP_PENDING.verificationId,
-        isExistingUser:OTP_PENDING.isExistingUser, token:otp };
-      if(!OTP_PENDING.isExistingUser) otpParams.password="123456";
-      const { data:session, error } = await CLOUD.auth.verifyOtp(otpParams);
-      if(error){ msg.style.color="var(--danger)"; msg.textContent="注册失败："+error.message; return; }
-      OTP_PENDING=null;
-      await afterLogin(session);
-    }
+    const pwd=document.getElementById("auth-pwd").value||"123456";
+    const { data:session, error } = await CLOUD.auth.signInWithPassword({ phone: e164(phone), password:pwd });
+    if(error){ msg.style.color="var(--danger)"; msg.textContent="手机号或密码错误"; return; }
+    await afterLogin(session);
   }catch(e){ msg.style.color="var(--danger)"; msg.textContent="网络错误，请重试"; }
 }
 async function afterLogin(session){
