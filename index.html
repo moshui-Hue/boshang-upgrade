@@ -197,7 +197,7 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.0.1</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.0.2</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
       <button class="btn ghost" style="width:auto;padding:8px 18px;" onclick="checkUpgrade()">系统升级</button>
@@ -330,6 +330,25 @@
       <div id="stashed-list" style="display:none; margin-top:12px;"></div>
       <div class="note no-print">计价口径（内部参考，不随单据打印）：按平方系列 面积不足1.5m²按1.5m²；按套系列 限1.7m²、超出走系数折算（系数四舍五入两位，门款用精确面积不舍入、金额保留到分）。平开门包套已含在价内；推拉门包套按周长另收。双包套墙厚超24公分，每超5公分：按套系列+50元/套，梵境按平方+10元/m²。</div>
     </div>
+  </div>
+</div>
+
+<!-- 欢迎使用弹窗（首次打开显示） -->
+<div id="welcome-modal" class="modal" style="display:none">
+  <div class="modal-mask"></div>
+  <div class="modal-box" style="max-width:460px; text-align:center;">
+    <div style="font-size:52px; margin-bottom:12px;">🏠</div>
+    <h3 style="font-size:22px; color:var(--brand-deep); margin-bottom:10px;">欢迎使用</h3>
+    <p style="font-size:14px; color:var(--sub); line-height:1.8; margin-bottom:6px;">
+      <b>博尚家居 · 门窗报价软件</b><br>
+      三套报价表已内嵌：全国统一价 / 临沂本地 / 临沂本地含安装<br>
+      计价逻辑按报价手册执行，报价单可打印、可存历史
+    </p>
+    <p style="font-size:13px; color:var(--sub); margin-bottom:18px;">
+      使用提示：选地区 → 门型 → 系列 → 颜色 → 轨道/包套 → 尺寸，报价实时生成。<br>
+      客户定多扇门时，点「暂存当前报价」再开新门，最后「保存报价」合并。
+    </p>
+    <button class="btn" style="width:100%; padding:12px; font-size:15px;" onclick="closeWelcome()">我知道了，开始使用</button>
   </div>
 </div>
 
@@ -503,7 +522,7 @@ const REGIONS=[
   {id:"install", name:"临沂本地 · 含安装（C端业主）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="1.0.1";   // 系统升级版本号
+const APP_VERSION="1.0.2";   // 系统升级版本号
 const UPGRADE_URL="https://moshui-Hue.github.io/boshang-upgrade/";  // GitHub Pages 地址，升级源
 
 const state={region:"national", doortype:"推拉门", series:null, color:null, glass:"单玻",
@@ -1188,11 +1207,23 @@ function clearAll(){
   document.getElementById(id).addEventListener("input",()=>{ renderAreaHint(); renderQuote(); });
 });
 
-/* 页面加载时同步版本号显示 */
+/* 页面加载时同步版本号显示 + 首次打开显示欢迎页 */
 (function(){
   const el=document.getElementById("app-ver");
   if(el) el.textContent=APP_VERSION;
+  // 首次打开显示欢迎页（确认后记录，不再弹出）
+  try{
+    if(!localStorage.getItem("boshang_welcomed")){
+      const m=document.getElementById("welcome-modal");
+      if(m){ m.style.display=""; void m.offsetWidth; m.classList.add("open"); }
+    }
+  }catch(e){}
 })();
+function closeWelcome(){
+  const m=document.getElementById("welcome-modal");
+  if(m){ m.classList.remove("open"); setTimeout(()=>{ m.style.display="none"; },300); }
+  try{ localStorage.setItem("boshang_welcomed","1"); }catch(e){}
+}
 
 /* ============ 系统升级 ============ */
 function checkUpgrade(){
