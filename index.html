@@ -1384,6 +1384,8 @@ function switchAuthTab(tab){
   document.getElementById("auth-msg").textContent="";
 }
 function authPhoneOk(){ return /^1\d{10}$/.test(document.getElementById("auth-phone").value); }
+/* 云服务要求 E.164 格式：+86 + 11位手机号 */
+function e164(phone){ return "+86"+phone.replace(/^\+?86/, ""); }
 async function sendOtp(){
   const msg=document.getElementById("auth-msg");
   if(!CLOUD){ msg.style.color="var(--danger)"; msg.textContent="云服务未就绪，请刷新页面重试"; return; }
@@ -1392,9 +1394,9 @@ async function sendOtp(){
   const btn=document.getElementById("otp-btn");
   btn.disabled=true; btn.textContent="发送中…";
   try{
-    const { data, error } = await CLOUD.auth.sendOtp({ phone });
+    const { data, error } = await CLOUD.auth.sendOtp({ phone: e164(phone) });
     if(error){ btn.disabled=false; btn.textContent="获取验证码"; msg.style.color="var(--danger)"; msg.textContent="发送失败："+error.message; return; }
-    OTP_PENDING={ phone, verificationId:data.verificationId, isExistingUser:data.isExistingUser };
+    OTP_PENDING={ phone: e164(phone), verificationId:data.verificationId, isExistingUser:data.isExistingUser };
     btn.disabled=false; btn.textContent="已发送 ✓";
     msg.style.color="var(--brand)";
     msg.textContent="验证码已发送，请查收短信";
@@ -1408,12 +1410,12 @@ async function doAuth(){
   try{
     if(AUTH_TAB==="login"){
       const pwd=document.getElementById("auth-pwd").value||"123456";
-      const { data:session, error } = await CLOUD.auth.signInWithPassword({ phone, password:pwd });
+      const { data:session, error } = await CLOUD.auth.signInWithPassword({ phone: e164(phone), password:pwd });
       if(error){ msg.style.color="var(--danger)"; msg.textContent="手机号或密码错误"; return; }
       await afterLogin(session);
     }else{
       const otp=document.getElementById("auth-otp").value;
-      if(!OTP_PENDING || OTP_PENDING.phone!==phone){ msg.style.color="var(--danger)"; msg.textContent="请先获取验证码"; return; }
+      if(!OTP_PENDING || OTP_PENDING.phone!==e164(phone)){ msg.style.color="var(--danger)"; msg.textContent="请先获取验证码"; return; }
       if(otp.length!==6){ msg.style.color="var(--danger)"; msg.textContent="请输入 6 位验证码"; return; }
       const otpParams={ phone:OTP_PENDING.phone, verificationId:OTP_PENDING.verificationId,
         isExistingUser:OTP_PENDING.isExistingUser, token:otp };
