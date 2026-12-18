@@ -200,7 +200,7 @@
 </head>
 <body>
 <!-- 登录页 -->
-<div id="login-view" style="position:fixed;inset:0;background:linear-gradient(135deg,#e8d5bb,#f2e3d0);z-index:2000;display:flex;align-items:center;justify-content:center;">
+<div id="login-view" style="position:fixed;inset:0;background:linear-gradient(135deg,#e8d5bb,#f2e3d0);z-index:2000;display:none;align-items:center;justify-content:center;">
   <div class="card" style="width:380px; max-width:92vw; padding:36px 32px;">
     <div style="text-align:center;margin-bottom:22px;">
       <div style="font-size:44px;">🏠</div>
@@ -236,10 +236,10 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.0.6</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.0.7</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
-      <button class="btn ghost" style="width:auto;padding:8px 18px;" onclick="signOut()">退出登录</button>
+
       <button class="btn ghost" style="width:auto;padding:8px 18px;" onclick="checkUpgrade()">系统升级</button>
       <button class="btn ghost" style="width:auto;padding:8px 18px;" onclick="window.print()">打印报价单</button>
     </div>
@@ -610,7 +610,7 @@ const REGIONS=[
   {id:"install", name:"临沂本地 · 含安装（C端业主）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="1.0.6";   // 系统升级版本号
+const APP_VERSION="1.0.7";   // 系统升级版本号
 const UPGRADE_URL="https://moshui-Hue.github.io/boshang-upgrade/";  // GitHub Pages 地址，升级源
 
 const state={region:"national", doortype:"推拉门", series:null, color:null, glass:"单玻",
@@ -1173,10 +1173,13 @@ function closeHistory(){
 }
 function renderHistoryList(){
   const list=document.getElementById("history-list");
-  document.getElementById("history-title").innerHTML='历史报价记录（全员可见） <button class="modal-close" onclick="closeHistory()">×</button>';
-  if(!CLOUD_QUOTES.length){ list.innerHTML='<div class="empty">暂无历史记录。生成报价后点「保存报价」，即可存入云端（全员可查看）。</div>'; return; }
-  list.innerHTML=CLOUD_QUOTES.map((r,i)=>{
-    const canDel = CURRENT_USER.role==="admin" || r.owner_id===CURRENT_USER.uid;
+  document.getElementById("history-title").innerHTML='历史报价记录 <button class="modal-close" onclick="closeHistory()">×</button>';
+  // 免登录模式显示本地记录；登录模式显示云端记录
+  const allRecs = CURRENT_USER.uid ? CLOUD_QUOTES : loadHistory();
+  window.HISTORY_VIEW=allRecs;
+  if(!allRecs.length){ list.innerHTML='<div class="empty">暂无历史记录。生成报价后点「保存报价」即可保存。</div>'; return; }
+  list.innerHTML=allRecs.map((r,i)=>{
+    const canDel = !CURRENT_USER.uid || CURRENT_USER.role==="admin" || r.owner_id===CURRENT_USER.uid;
     return `<div class="h-item">
       <div class="h-top"><span>${r.time} ｜ <b>${r.owner_name||"未知"}</b></span><span class="h-total">¥ ${Number(r.total).toLocaleString()}</span></div>
       <div class="h-main">${r.doors&&r.doors.length>0 ? r.doors.length+" 门（"+r.doors.map(d=>d.doortype+"·"+(d.series||"")).join(" + ")+"）" : (r.doors&&r.doors[0]?r.doors[0].doortype+" · "+(r.doors[0].series||""):"—")}</div>
@@ -1190,7 +1193,7 @@ function renderHistoryList(){
   }).join("");
 }
 function viewHistory(i){
-  const r=CLOUD_QUOTES[i];
+  const r=(window.HISTORY_VIEW||CLOUD_QUOTES)[i];
   if(!r) return;
   document.getElementById("history-title").innerHTML="报价明细 <button class=\"modal-close\" onclick=\"renderHistoryList()\">←</button>";
   document.getElementById("history-list").innerHTML=`
@@ -1207,11 +1210,16 @@ function viewHistory(i){
     </div>`;
 }
 function delHistory(i){
-  cloudDeleteQuote(CLOUD_QUOTES[i].id);
+  const r=(window.HISTORY_VIEW||CLOUD_QUOTES)[i];
+  if(!r) return;
+  if(CURRENT_USER.uid){ cloudDeleteQuote(r.id); return; }
+  // 本地删除
+  const h=loadHistory(); h.splice(i,1); saveHistory(h);
+  renderHistoryList();
 }
 /* 打印某条历史报价单（隐藏窗口只打单据） */
 function printHistory(i){
-  const r=CLOUD_QUOTES[i];
+  const r=(window.HISTORY_VIEW||CLOUD_QUOTES)[i];
   if(!r) return;
   const dt=String(r.time).split(" ")[0]||"";
   const cust=r.owner_name?("报价人："+r.owner_name):"";
@@ -1294,27 +1302,11 @@ function clearAll(){
   document.getElementById(id).addEventListener("input",()=>{ renderAreaHint(); renderQuote(); });
 });
 
-/* 页面加载：等 SDK 就绪后启动登录检查 */
+/* 页面加载：直接进入软件（免登录模式，报价存本地） */
 initCloudSDK(function(){
-(async function(){
   const el=document.getElementById("app-ver");
   if(el) el.textContent=APP_VERSION;
-  // 登录检查：有会话直接进入
-  try{
-    const { data:session, error } = await CLOUD.auth.getSession();
-    if(!error && session){
-      CURRENT_USER.uid=session.user.id;
-      const { data:prof } = await CLOUD.database.from("user_profiles").select("*").eq("uid", CURRENT_USER.uid).maybeSingle();
-      if(prof){ fillProfile(prof); enterApp(); }
-      else{
-        document.getElementById("name-modal").style.display="";
-        document.getElementById("name-modal").classList.add("open");
-      }
-      return;
-    }
-  }catch(e){}
-  // 未登录：显示登录页（默认已显示）
-})();
+  enterApp();
 });
 function closeWelcome(){
   const m=document.getElementById("welcome-modal");
@@ -1420,7 +1412,7 @@ async function saveProfile(){
 function enterApp(){
   document.getElementById("login-view").style.display="none";
   const h1=document.querySelector("header h1");
-  if(h1) h1.textContent="博尚家居 · 门窗报价软件（"+CURRENT_USER.name+"）";
+  if(h1) h1.textContent=CURRENT_USER.name?("博尚家居 · 门窗报价软件（"+CURRENT_USER.name+"）"):"博尚家居 · 门窗报价软件";
   loadCloudQuotes();
   renderQanda();
 }
@@ -1431,11 +1423,17 @@ function signOut(){
 /* ============ 云端报价 ============ */
 let CLOUD_QUOTES=[];
 async function loadCloudQuotes(){
+  if(!CURRENT_USER.uid) return;  // 免登录模式：不读云端
   const { data, error } = await CLOUD.database.from("quotes").select("*").order("created_at",{ascending:false});
   if(error){ return; }
   CLOUD_QUOTES=data||[];
 }
 async function cloudSaveQuote(rec){
+  if(!CURRENT_USER.uid){
+    // 免登录模式：存本地历史
+    const h=loadHistory(); h.unshift(rec); saveHistory(h.slice(0,200));
+    return true;
+  }
   const { data, error } = await CLOUD.database.from("quotes").insert({
     owner_name:CURRENT_USER.name, time:rec.time, doors:rec.doors, rows:rec.rows, total:rec.total
   }).select();
@@ -1453,6 +1451,7 @@ async function cloudDeleteQuote(id){
 
 /* ============ 岗位问答 ============ */
 async function renderQanda(){
+  if(!CURRENT_USER.uid){ const b=document.getElementById("qanda-list"); if(b) b.innerHTML='<div class="empty">登录后可使用岗位问答</div>'; return; }
   const { data, error } = await CLOUD.database.from("qanda").select("*").order("created_at",{ascending:false}).limit(50);
   const box=document.getElementById("qanda-list");
   if(!box) return;
