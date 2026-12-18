@@ -115,7 +115,13 @@
   .door-chip-del{color:var(--danger); font-size:16px; flex:none; opacity:.5;}
   .door-chip:hover .door-chip-del{opacity:1;}
   /* 附加项自填 */
-  #extra-items .inline{margin-bottom:6px;}
+  #glass-items .inline{margin-bottom:6px;}
+  /* 岗位问答 */
+  .qa-item{border:.5px solid var(--glass-border); border-radius:10px; padding:10px 14px; margin-bottom:8px; background:rgba(255,255,255,.18);}
+  .qa-q{font-size:13px; line-height:1.6; margin-bottom:6px;}
+  .qa-a{font-size:13px; color:var(--brand-deep); background:rgba(122,74,33,.08); border-radius:8px; padding:8px 12px; margin-bottom:6px; line-height:1.6;}
+  .qa-ans{display:flex;gap:8px;}
+  .qa-ans input{flex:1;}
   @keyframes quoteIn{from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:translateY(0);}}
   /* 按钮按压缩放 */
   .btn{position:relative; overflow:hidden; display:block; width:100%; padding:10px; border:none; border-radius:10px;
@@ -193,13 +199,55 @@
 </style>
 </head>
 <body>
+<!-- 登录页 -->
+<div id="login-view" style="position:fixed;inset:0;background:linear-gradient(135deg,#e8d5bb,#f2e3d0);z-index:2000;display:flex;align-items:center;justify-content:center;">
+  <div class="card" style="width:380px; max-width:92vw; padding:36px 32px;">
+    <div style="text-align:center;margin-bottom:22px;">
+      <div style="font-size:44px;">🏠</div>
+      <h2 style="font-size:21px;color:var(--brand-deep);margin:8px 0 4px;">博尚家居 · 门窗报价软件</h2>
+      <div style="font-size:12px;color:var(--sub);">请使用手机号登录（初始密码 123456）</div>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:18px;">
+      <button id="tab-login" class="btn" style="flex:1;" onclick="switchAuthTab('login')">登录</button>
+      <button id="tab-signup" class="btn ghost" style="flex:1;" onclick="switchAuthTab('signup')">注册</button>
+    </div>
+    <div class="field" style="margin-bottom:12px;">
+      <label>手机号</label>
+      <input type="tel" id="auth-phone" placeholder="11 位手机号" maxlength="11">
+    </div>
+    <div class="field" id="pwd-field" style="margin-bottom:12px;">
+      <label>密码</label>
+      <input type="password" id="auth-pwd" placeholder="密码（初始 123456）">
+    </div>
+    <div id="otp-field" style="display:none;margin-bottom:12px;">
+      <label>验证码</label>
+      <div class="inline">
+        <input type="text" id="auth-otp" placeholder="6 位验证码" maxlength="6" style="flex:2;">
+        <button class="btn ghost small" id="otp-btn" onclick="sendOtp()">获取验证码</button>
+      </div>
+    </div>
+    <button class="btn" style="width:100%;padding:12px;font-size:15px;" id="auth-submit" onclick="doAuth()">登 录</button>
+    <div id="auth-msg" style="font-size:12px;color:var(--danger);margin-top:10px;min-height:16px;text-align:center;"></div>
+  </div>
+</div>
+<!-- 首次登录设置姓名弹窗 -->
+<div id="name-modal" class="modal" style="display:none">
+  <div class="modal-mask"></div>
+  <div class="modal-box" style="max-width:420px;">
+    <h3>设置你的信息</h3>
+    <div class="field"><label>姓名（汉字）</label><input type="text" id="set-name" placeholder="如：苗东林"></div>
+    <div class="field"><label>岗位</label><input type="text" id="set-position" placeholder="如：招商部 / 安装部 / 售后"></div>
+    <button class="btn" style="width:100%;padding:12px;" onclick="saveProfile()">保存并进入</button>
+  </div>
+</div>
 <div class="wrap">
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.0.2</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.0.3</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
+      <button class="btn ghost" style="width:auto;padding:8px 18px;" onclick="signOut()">退出登录</button>
       <button class="btn ghost" style="width:auto;padding:8px 18px;" onclick="checkUpgrade()">系统升级</button>
       <button class="btn ghost" style="width:auto;padding:8px 18px;" onclick="window.print()">打印报价单</button>
     </div>
@@ -312,6 +360,17 @@
         <input type="text" id="cust-phone" placeholder="联系电话（选填）">
         <input type="text" id="cust-addr" placeholder="安装地址（选填）">
       </div>
+
+      <!-- 岗位问答 -->
+      <div class="card">
+        <h2><span class="step-no">9</span>岗位问答</h2>
+        <div class="inline" style="margin-bottom:10px;">
+          <div class="field" style="flex:2;"><input type="text" id="qa-input" placeholder="有问题？写在这里，全员可见…"></div>
+          <div class="field" style="flex:1;"><select id="qa-role"><option value="">岗位</option><option>招商部</option><option>安装部</option><option>售后</option><option>设计</option><option>其他</option></select></div>
+        </div>
+        <button class="btn small" onclick="askQuestion()" style="margin-bottom:12px;">发 问</button>
+        <div id="qanda-list"></div>
+      </div>
     </div>
 
     <!-- 报价单 -->
@@ -361,6 +420,16 @@
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-cloud-sdk@dev/lib/index.global.js"></script>
+<script>
+/* ============ 云服务初始化 ============ */
+const CLOUD = WorkBuddyCloud.createWorkBuddyCloud({
+  endpoint: "https://wbapp-kvghjpdvxifzfqysbzsw0u.app.workbuddy.host",
+  oauthRelayBaseUrl: "https://www.workbuddy.cn/v2/as/genie-baas/oauth",
+  publishableKey: "wbpk_KVgHJpdVXIFZFQYSbzsw0u_SwjCQBc2JMxyy2bSTYmH3NW6I7yg2tAo"
+});
+const CURRENT_USER = { uid:null, name:"", position:"", role:"user" };
+</script>
 <script>
 /* ================= 价格数据（2026-7.7 版，三套报价表） ================= */
 const G = {
@@ -522,7 +591,7 @@ const REGIONS=[
   {id:"install", name:"临沂本地 · 含安装（C端业主）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="1.0.2";   // 系统升级版本号
+const APP_VERSION="1.0.3";   // 系统升级版本号
 const UPGRADE_URL="https://moshui-Hue.github.io/boshang-upgrade/";  // GitHub Pages 地址，升级源
 
 const state={region:"national", doortype:"推拉门", series:null, color:null, glass:"单玻",
@@ -979,7 +1048,7 @@ function loadHistory(){ try{ return JSON.parse(localStorage.getItem(HKEY))||[]; 
 function saveHistory(h){ try{ localStorage.setItem(HKEY, JSON.stringify(h)); }catch(e){} }
 
 /* 保存报价：合并暂存 + 当前 */
-function saveQuote(){
+async function saveQuote(){
   const body=document.getElementById("quote-body");
   if(!body || body.innerHTML.indexOf("请依次完成")>-1){ alert("请先完成选择，生成报价后再保存。"); return; }
   const curCfg=snapshotCfg();
@@ -1058,14 +1127,11 @@ function saveQuote(){
   });
   const rec={
     time:new Date().toLocaleString("zh-CN"),
-    doors:allDoors, custName, custPhone,
+    doors:allDoors,
     rows:allRows, total:roundCent(grandTotal)
   };
-  const hist=loadHistory();
-  const sigTxt=JSON.stringify(allDoors)+"|"+custName;
-  if(hist.length && hist[0]._sig===sigTxt){ alert("这条报价刚刚已保存过，无需重复保存。"); return; }
-  rec._sig=sigTxt;
-  hist.unshift(rec); if(hist.length>100) hist.length=100; saveHistory(hist);
+  const ok=await cloudSaveQuote(rec);
+  if(!ok) return;
   state.stashed=[];
   render();
   const btn=document.querySelector(".quote-actions .btn:not(.ghost)");
@@ -1087,32 +1153,34 @@ function closeHistory(){
   setTimeout(()=>{ m.style.display="none"; m.classList.remove("closing"); },320);
 }
 function renderHistoryList(){
-  const h=loadHistory();
   const list=document.getElementById("history-list");
-  document.getElementById("history-title").innerHTML='历史报价记录 <button class="modal-close" onclick="closeHistory()">×</button>';
-  if(!h.length){ list.innerHTML='<div class="empty">暂无历史记录。生成报价后点「保存报价」，即可存入此处。</div>'; return; }
-  list.innerHTML=h.map((r,i)=>`
-    <div class="h-item">
-      <div class="h-top"><span>${r.time}</span><span class="h-total">¥ ${r.total.toLocaleString()}</span></div>
+  document.getElementById("history-title").innerHTML='历史报价记录（全员可见） <button class="modal-close" onclick="closeHistory()">×</button>';
+  if(!CLOUD_QUOTES.length){ list.innerHTML='<div class="empty">暂无历史记录。生成报价后点「保存报价」，即可存入云端（全员可查看）。</div>'; return; }
+  list.innerHTML=CLOUD_QUOTES.map((r,i)=>{
+    const canDel = CURRENT_USER.role==="admin" || r.owner_id===CURRENT_USER.uid;
+    return `<div class="h-item">
+      <div class="h-top"><span>${r.time} ｜ <b>${r.owner_name||"未知"}</b></span><span class="h-total">¥ ${Number(r.total).toLocaleString()}</span></div>
       <div class="h-main">${r.doors&&r.doors.length>0 ? r.doors.length+" 门（"+r.doors.map(d=>d.doortype+"·"+(d.series||"")).join(" + ")+"）" : (r.doors&&r.doors[0]?r.doors[0].doortype+" · "+(r.doors[0].series||""):"—")}</div>
-      <div class="h-sub">${r.doors&&r.doors.length>0 ? r.doors.map(d=>d.w+"×"+d.h).join(" / ")+" mm ｜ 共"+r.doors.length+"门" : "—"} ｜ ${(REGIONS.find(x=>x.id===r.region)||{name:"—"}).name}</div>
+      <div class="h-sub">${r.doors&&r.doors.length>0 ? r.doors.map(d=>d.w+"×"+d.h).join(" / ")+" mm ｜ 共"+r.doors.length+"门" : "—"}</div>
       <div class="h-ops">
         <button class="btn ghost small" onclick="viewHistory(${i})">查看明细</button>
-        <button class="btn ghost small danger" onclick="delHistory(${i})">删除</button>
+        <button class="btn ghost" onclick="printHistory(${i})">打印</button>
+        ${canDel?`<button class="btn ghost small danger" onclick="delHistory(${i})">删除</button>`:""}
       </div>
-    </div>`).join("");
+    </div>`;
+  }).join("");
 }
 function viewHistory(i){
-  const r=loadHistory()[i];
+  const r=CLOUD_QUOTES[i];
   if(!r) return;
-  document.getElementById("history-title").innerHTML=((REGIONS.find(x=>x.id===r.region)||{name:"—"}).name)+" · 查看明细 <button class=\"modal-close\" onclick=\"renderHistoryList()\">←</button>";
+  document.getElementById("history-title").innerHTML="报价明细 <button class=\"modal-close\" onclick=\"renderHistoryList()\">←</button>";
   document.getElementById("history-list").innerHTML=`
-    <div class="hint" style="margin-bottom:10px">${r.time}${r.custName?(" ｜ "+r.custName+(r.custPhone?(" "+r.custPhone):"")):""}</div>
+    <div class="hint" style="margin-bottom:10px">${r.time} ｜ 报价人：${r.owner_name||"未知"}</div>
     <table>
       <tr><th>项目</th><th>规格</th><th class="r">单价</th><th class="r">数量</th><th class="r">金额</th></tr>
       ${r.rows.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td><td class="r">${x[2]}</td><td class="r">${x[3]}</td><td class="r">${x[4].toLocaleString()}</td></tr>`).join("")}
     </table>
-    <div class="total" style="font-size:24px; font-weight:700; color:var(--brand); text-align:center; padding:10px 0;">¥ ${r.total.toLocaleString()}</div>
+    <div class="total" style="font-size:24px; font-weight:700; color:var(--brand); text-align:center; padding:10px 0;">¥ ${Number(r.total).toLocaleString()}</div>
     <div class="h-ops">
       <button class="btn" onclick="editHistory(${i})">调整此报价</button>
       <button class="btn ghost" onclick="printHistory(${i})">打印此报价单</button>
@@ -1120,14 +1188,14 @@ function viewHistory(i){
     </div>`;
 }
 function delHistory(i){
-  const h=loadHistory(); h.splice(i,1); saveHistory(h); renderHistoryList();
+  cloudDeleteQuote(CLOUD_QUOTES[i].id);
 }
 /* 打印某条历史报价单（隐藏窗口只打单据） */
 function printHistory(i){
-  const r=loadHistory()[i];
+  const r=CLOUD_QUOTES[i];
   if(!r) return;
   const dt=String(r.time).split(" ")[0]||"";
-  const cust=[r.custName,r.custPhone,r.custAddr].filter(Boolean).join(" ｜ ");
+  const cust=r.owner_name?("报价人："+r.owner_name):"";
   const doc=`
   <!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>报价单</title>
   <style>
@@ -1163,7 +1231,7 @@ function printHistory(i){
 }
 /* 把历史报价回填到主系统继续调整（调整后自动存为新记录） */
 function editHistory(i){
-  const r=loadHistory()[i];
+  const r=CLOUD_QUOTES[i];
   if(!r) return;
   // 回填最后一扇门到当前编辑 + 其余到暂存
   state.stashed=[];
@@ -1171,14 +1239,14 @@ function editHistory(i){
   if(r.doors && r.doors.length>0){
     const last=r.doors[r.doors.length-1];
     Object.assign(state,{
-      region:last.region, doortype:last.doortype, series:last.series, color:last.color,
+      region:last.region||"national", doortype:last.doortype, series:last.series, color:last.color,
       track:last.track||null, rail:last.rail||null, cover:last.cover||null, bagua:last.bagua||null
     });
     const isSlide=last.doortype==="推拉门"||last.doortype==="复古门·推拉";
     const vals={ "door-w":last.w, "door-h":last.h, "door-count":last.count,
       "set-w":last.w, "set-h":last.h, "set-count":last.count,
       "wall-thk":last.wall||0, "swing-wall":last.swingWall||24, "gap-len":last.gap||0,
-      "cust-name":r.custName||"", "cust-phone":r.custPhone||"", "cust-addr":"" };
+      "cust-name":"", "cust-phone":"", "cust-addr":"" };
     Object.keys(vals).forEach(id=>{ const el=document.getElementById(id); if(el) el.value=vals[id]; });
     state.glassItems=(last.extras||[]).map(e=>({name:e.name||e.desc||"",perSqm:e.perSqm||0}));
     state.locks=last.locks||0;
@@ -1207,17 +1275,25 @@ function clearAll(){
   document.getElementById(id).addEventListener("input",()=>{ renderAreaHint(); renderQuote(); });
 });
 
-/* 页面加载时同步版本号显示 + 首次打开显示欢迎页 */
-(function(){
+/* 页面加载：启动登录检查 + 版本号 + 欢迎页 */
+(async function(){
   const el=document.getElementById("app-ver");
   if(el) el.textContent=APP_VERSION;
-  // 首次打开显示欢迎页（确认后记录，不再弹出）
+  // 登录检查：有会话直接进入
   try{
-    if(!localStorage.getItem("boshang_welcomed")){
-      const m=document.getElementById("welcome-modal");
-      if(m){ m.style.display=""; void m.offsetWidth; m.classList.add("open"); }
+    const { data:session, error } = await CLOUD.auth.getSession();
+    if(!error && session){
+      CURRENT_USER.uid=session.user.id;
+      const { data:prof } = await CLOUD.database.from("user_profiles").select("*").eq("uid", CURRENT_USER.uid).maybeSingle();
+      if(prof){ fillProfile(prof); enterApp(); }
+      else{
+        document.getElementById("name-modal").style.display="";
+        document.getElementById("name-modal").classList.add("open");
+      }
+      return;
     }
   }catch(e){}
+  // 未登录：显示登录页（默认已显示）
 })();
 function closeWelcome(){
   const m=document.getElementById("welcome-modal");
@@ -1265,6 +1341,150 @@ function doUpgrade(html, latest){
   }catch(e){}
   tip.textContent="升级成功！刷新页面生效。";
   setTimeout(()=>location.reload(),1200);
+}
+
+/* ============ 用户系统 + 云端 ============ */
+let AUTH_TAB="login", OTP_PENDING=null;
+function switchAuthTab(tab){
+  AUTH_TAB=tab;
+  document.getElementById("tab-login").className=tab==="login"?"btn":"btn ghost";
+  document.getElementById("tab-signup").className=tab==="signup"?"btn":"btn ghost";
+  document.getElementById("pwd-field").style.display=tab==="login"?"":"none";
+  document.getElementById("otp-field").style.display=tab==="signup"?"":"none";
+  document.getElementById("auth-submit").textContent=tab==="login"?"登 录":"注 册";
+  document.getElementById("auth-msg").textContent="";
+}
+function authPhoneOk(){ return /^1\d{10}$/.test(document.getElementById("auth-phone").value); }
+async function sendOtp(){
+  const phone=document.getElementById("auth-phone").value;
+  if(!authPhoneOk()){ document.getElementById("auth-msg").textContent="请输入正确的 11 位手机号"; return; }
+  const btn=document.getElementById("otp-btn");
+  btn.disabled=true; btn.textContent="发送中…";
+  const { data, error } = await CLOUD.auth.sendOtp({ phone });
+  if(error){ btn.disabled=false; btn.textContent="获取验证码"; document.getElementById("auth-msg").textContent="发送失败："+error.message; return; }
+  OTP_PENDING={ phone, verificationId:data.verificationId, isExistingUser:data.isExistingUser };
+  btn.disabled=false; btn.textContent="已发送 ✓";
+  document.getElementById("auth-msg").style.color="var(--brand)";
+  document.getElementById("auth-msg").textContent="验证码已发送，请查收短信";
+}
+async function doAuth(){
+  const phone=document.getElementById("auth-phone").value;
+  const msg=document.getElementById("auth-msg");
+  if(!authPhoneOk()){ msg.style.color="var(--danger)"; msg.textContent="请输入正确的 11 位手机号"; return; }
+  try{
+    if(AUTH_TAB==="login"){
+      const pwd=document.getElementById("auth-pwd").value||"123456";
+      const { data:session, error } = await CLOUD.auth.signInWithPassword({ phone, password:pwd });
+      if(error){ msg.style.color="var(--danger)"; msg.textContent="手机号或密码错误"; return; }
+      await afterLogin(session);
+    }else{
+      const otp=document.getElementById("auth-otp").value;
+      if(!OTP_PENDING || OTP_PENDING.phone!==phone){ msg.style.color="var(--danger)"; msg.textContent="请先获取验证码"; return; }
+      if(otp.length!==6){ msg.style.color="var(--danger)"; msg.textContent="请输入 6 位验证码"; return; }
+      const { data:session, error } = await CLOUD.auth.verifyOtp({
+        phone:OTP_PENDING.phone, verificationId:OTP_PENDING.verificationId,
+        isExistingUser:OTP_PENDING.isExistingUser, token:otp, password:"123456"
+      });
+      if(error){ msg.style.color="var(--danger)"; msg.textContent="注册失败："+error.message; return; }
+      OTP_PENDING=null;
+      await afterLogin(session);
+    }
+  }catch(e){ msg.style.color="var(--danger)"; msg.textContent="网络错误，请重试"; }
+}
+async function afterLogin(session){
+  CURRENT_USER.uid=session.user.id;
+  // 读取或创建用户资料
+  const { data:prof } = await CLOUD.database.from("user_profiles").select("*").eq("uid", CURRENT_USER.uid).maybeSingle();
+  if(!prof){
+    document.getElementById("name-modal").style.display="";
+    document.getElementById("name-modal").classList.add("open");
+    return;
+  }
+  fillProfile(prof);
+  enterApp();
+}
+function fillProfile(prof){
+  CURRENT_USER.name=prof.name||"";
+  CURRENT_USER.position=prof.position||"";
+  CURRENT_USER.role=prof.role||"user";
+}
+async function saveProfile(){
+  const name=document.getElementById("set-name").value.trim();
+  const position=document.getElementById("set-position").value.trim();
+  if(!name){ alert("请填写姓名"); return; }
+  const { error } = await CLOUD.database.from("user_profiles").upsert({
+    uid:CURRENT_USER.uid, name, position, role:"user"
+  });
+  if(error){ alert("保存失败："+error.message); return; }
+  fillProfile({name, position, role:"user"});
+  const m=document.getElementById("name-modal");
+  m.classList.remove("open"); setTimeout(()=>m.style.display="none",300);
+  enterApp();
+}
+function enterApp(){
+  document.getElementById("login-view").style.display="none";
+  const h1=document.querySelector("header h1");
+  if(h1) h1.textContent="博尚家居 · 门窗报价软件（"+CURRENT_USER.name+"）";
+  loadCloudQuotes();
+  renderQanda();
+}
+function signOut(){
+  CLOUD.auth.signOut().then(()=>location.reload());
+}
+
+/* ============ 云端报价 ============ */
+let CLOUD_QUOTES=[];
+async function loadCloudQuotes(){
+  const { data, error } = await CLOUD.database.from("quotes").select("*").order("created_at",{ascending:false});
+  if(error){ return; }
+  CLOUD_QUOTES=data||[];
+}
+async function cloudSaveQuote(rec){
+  const { data, error } = await CLOUD.database.from("quotes").insert({
+    owner_name:CURRENT_USER.name, time:rec.time, doors:rec.doors, rows:rec.rows, total:rec.total
+  }).select();
+  if(error){ alert("云端保存失败："+error.message); return false; }
+  CLOUD_QUOTES.unshift(data[0]);
+  renderHistoryList();
+  return true;
+}
+async function cloudDeleteQuote(id){
+  const { data, error } = await CLOUD.database.from("quotes").delete().eq("id",id).select();
+  if(error || !data || !data.length){ alert("删除失败（可能无权限）"); return; }
+  CLOUD_QUOTES=CLOUD_QUOTES.filter(q=>q.id!==id);
+  renderHistoryList();
+}
+
+/* ============ 岗位问答 ============ */
+async function renderQanda(){
+  const { data, error } = await CLOUD.database.from("qanda").select("*").order("created_at",{ascending:false}).limit(50);
+  const box=document.getElementById("qanda-list");
+  if(!box) return;
+  if(error){ box.innerHTML='<div class="empty">加载失败</div>'; return; }
+  box.innerHTML=(data||[]).map(q=>`
+    <div class="qa-item">
+      <div class="qa-q"><b>${q.owner_name}</b>（${q.role_tag||"未填岗位"}）<br>${escapeHtml(q.question)}</div>
+      <div class="qa-a">${q.answer?escapeHtml(q.answer):'<span style="color:var(--sub);">待回答</span>'}</div>
+      ${!q.answer?`<div class="qa-ans"><input type="text" placeholder="输入回答…" onkeydown="if(event.key==='Enter')answerQ(${q.id},this)"><button class="btn small" onclick="answerQ(${q.id},this.previousElementSibling)">回答</button></div>`:""}
+    </div>`).join("");
+}
+function escapeHtml(s){ return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+async function askQuestion(){
+  const input=document.getElementById("qa-input");
+  const q=input.value.trim();
+  if(!q){ return; }
+  const role=document.getElementById("qa-role").value;
+  const { error } = await CLOUD.database.from("qanda").insert({ question:q, role_tag:role, owner_name:CURRENT_USER.name });
+  if(error){ alert("提问失败："+error.message); return; }
+  input.value="";
+  renderQanda();
+}
+async function answerQ(id, input){
+  const a=input.value.trim();
+  if(!a) return;
+  const { error } = await CLOUD.database.from("qanda").update({ answer:a }).eq("id",id);
+  if(error){ alert("回答失败："+error.message); return; }
+  renderQanda();
 }
 
 /* 按钮涟漪效果 */
