@@ -114,6 +114,22 @@
   .door-chip-amt{font-weight:600; color:var(--brand); flex:none;}
   .door-chip-del{color:var(--danger); font-size:16px; flex:none; opacity:.5;}
   .door-chip:hover .door-chip-del{opacity:1;}
+  /* 多标签页（浏览器式） */
+  .tab-bar{display:flex; gap:6px; margin-bottom:12px; overflow-x:auto; padding-bottom:4px;}
+  .tab-item{display:flex; align-items:center; gap:6px; padding:7px 12px; flex:none;
+    border:.5px solid var(--glass-border); border-radius:9px 9px 0 0; background:rgba(255,255,255,.14);
+    cursor:pointer; transition:.15s; font-size:12px; max-width:220px;}
+  .tab-item:hover{background:rgba(255,255,255,.26);}
+  .tab-item.on{background:rgba(255,255,255,.5); border-color:rgba(122,74,33,.35); font-weight:600;}
+  .tab-no{font-weight:700; color:var(--brand-deep); flex:none;}
+  .tab-info{color:var(--sub); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .tab-item.on .tab-info{color:var(--text);}
+  .tab-amt{font-weight:600; color:var(--brand); flex:none;}
+  .tab-del{color:var(--danger); font-size:14px; flex:none; opacity:.45; padding:0 2px;}
+  .tab-item:hover .tab-del{opacity:1;}
+  .tab-add{flex:none; padding:7px 14px; border:.5px dashed rgba(122,74,33,.35); border-radius:9px 9px 0 0;
+    background:transparent; color:var(--brand-deep); cursor:pointer; font-size:13px; font-weight:600;}
+  .tab-add:hover{background:rgba(255,255,255,.3);}
   /* 附加项自填 */
   #glass-items .inline{margin-bottom:6px;}
   /* 岗位问答 */
@@ -236,7 +252,7 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.0.7</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.0.8</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
 
@@ -368,17 +384,16 @@
     <!-- 报价单 -->
     <div class="card quote">
       <h2>报价单</h2>
+      <div id="tab-bar" class="tab-bar no-print"></div>
       <div class="quote-actions no-print">
         <button class="btn ghost" onclick="openHistory()">历史记录</button>
         <button class="btn" onclick="saveQuote()">保存报价</button>
-        <button class="btn ghost" onclick="stashCurrent()">暂存当前报价</button>
         <button class="btn ghost" onclick="clearAll()">清空</button>
         <button class="btn ghost" onclick="window.print()">打印报价单</button>
       </div>
       <div id="quote-body">
-        <div class="empty">请依次完成上方选择，报价将实时生成。</div>
+        <div class="empty">请依次完成上方选择，报价将实时生成。点「+1」可新建一扇门。</div>
       </div>
-      <div id="stashed-list" style="display:none; margin-top:12px;"></div>
       <div class="note no-print">计价口径（内部参考，不随单据打印）：按平方系列 面积不足1.5m²按1.5m²；按套系列 限1.7m²、超出走系数折算（系数四舍五入两位，门款用精确面积不舍入、金额保留到分）。平开门包套已含在价内；推拉门包套按周长另收。双包套墙厚超24公分，每超5公分：按套系列+50元/套，梵境按平方+10元/m²。</div>
     </div>
   </div>
@@ -397,12 +412,27 @@
     </p>
     <p style="font-size:13px; color:var(--sub); margin-bottom:18px;">
       使用提示：选地区 → 门型 → 系列 → 颜色 → 轨道/包套 → 尺寸，报价实时生成。<br>
-      客户定多扇门时，点「暂存当前报价」再开新门，最后「保存报价」合并。
+      点「+1」新建一扇门（像浏览器标签页），点标签切换回之前的报价继续操作；点「保存报价」可选择把哪几扇门合成一单。
     </p>
     <button class="btn" style="width:100%; padding:12px; font-size:15px;" onclick="closeWelcome()">我知道了，开始使用</button>
   </div>
 </div>
 
+<!-- 保存选择弹窗：选哪些门合成一单 -->
+<div id="save-picker" class="modal" style="display:none">
+  <div class="modal-mask" onclick="closeSavePicker()"></div>
+  <div class="modal-box" style="max-width:480px;">
+    <h3>选择要保存的门</h3>
+    <p style="font-size:12px;color:var(--sub);margin-bottom:12px;">勾选的门将合成一单报价；不勾选则只保存当前门。</p>
+    <div id="save-picker-list" style="max-height:300px;overflow-y:auto;"></div>
+    <div style="display:flex;gap:8px;margin-top:14px;">
+      <button class="btn ghost" style="flex:1;" onclick="toggleAllSave(true)">全选</button>
+      <button class="btn ghost" style="flex:1;" onclick="toggleAllSave(false)">取消全选</button>
+    </div>
+    <button class="btn" style="width:100%;margin-top:12px;padding:12px;" onclick="confirmSave()">保存所选门（合成一单）</button>
+    <button class="btn ghost" style="width:100%;margin-top:8px;padding:10px;" onclick="closeSavePicker()">取消</button>
+  </div>
+</div>
 <!-- 历史记录弹窗 -->
 <div id="history-modal" class="modal" style="display:none">
   <div class="modal-mask" onclick="closeHistory()"></div>
@@ -610,12 +640,12 @@ const REGIONS=[
   {id:"install", name:"临沂本地 · 含安装（C端业主）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="1.0.7";   // 系统升级版本号
+const APP_VERSION="1.0.8";   // 系统升级版本号
 const UPGRADE_URL="https://moshui-Hue.github.io/boshang-upgrade/";  // GitHub Pages 地址，升级源
 
 const state={region:"national", doortype:"推拉门", series:null, color:null, glass:"单玻",
   track:null, rail:null, cover:null, bagua:null,
-  stashed:[], glassItems:[{name:"",perSqm:0}], locks:0, hinge2d:0};
+  tabs:[{cfg:null}], activeTab:0, glassItems:[{name:"",perSqm:0}], locks:0, hinge2d:0};
 
 function opts(id, items, getLabel, onPick, selected, onDeselect, clsFn){
   const box=document.getElementById(id);
@@ -1020,45 +1050,90 @@ function renderQuote(){
     <div class="total">¥ ${total.toLocaleString()}</div>`;
   currentRows=rows; currentTotal=total;
 
-  // 暂存门列表
-  const stashDiv=document.getElementById("stashed-list");
-  if(stashDiv){
-    if(state.stashed.length===0){ stashDiv.style.display="none"; }
-    else{
-      stashDiv.style.display="";
-      stashDiv.innerHTML=state.stashed.map((s,i)=>{
-        const st=calcDoorTotal(s);
-        return `<div class="door-chip" onclick="removeStashed(${i})" title="点击移除">
-          <span class="door-chip-no">暂存${i+1}</span>
-          <span class="door-chip-info">${s.doortype} · ${s.series||"—"} · ${s.w}×${s.h}</span>
-          <span class="door-chip-amt">¥${st.toLocaleString()}</span>
-          <span class="door-chip-del">×</span>
-        </div>`;
-      }).join("");
-    }
-  }
+  renderTabs();
 }
 
-/* 暂存当前报价 → 开新门 */
-function stashCurrent(){
+/* ============ 多标签页（浏览器式报价页） ============ */
+function captureTab(){
   const cfg=snapshotCfg();
+  cfg.custName=document.getElementById("cust-name").value;
+  cfg.custPhone=document.getElementById("cust-phone").value;
+  cfg.custAddr=document.getElementById("cust-addr").value;
+  return cfg;
+}
+function restoreTab(cfg){
+  cfg=cfg||{};
+  Object.assign(state,{
+    region:cfg.region||"national", doortype:cfg.doortype||null, series:cfg.series||null,
+    color:cfg.color||null, glass:cfg.glass||"单玻", track:cfg.track||null, rail:cfg.rail||null,
+    cover:cfg.cover||null, bagua:cfg.bagua||null,
+    glassItems:(cfg.glassItems&&cfg.glassItems.length?cfg.glassItems:[{name:"",perSqm:0}]),
+    locks:cfg.locks||0, hinge2d:cfg.hinge2d||0
+  });
+  document.getElementById("cust-name").value=cfg.custName||"";
+  document.getElementById("cust-phone").value=cfg.custPhone||"";
+  document.getElementById("cust-addr").value=cfg.custAddr||"";
   const isSlide=state.doortype==="推拉门"||state.doortype==="复古门·推拉";
-  const isSet=!isSlide;
-  const row=state.series?priceRow():null;
-  if(!row||!state.color||(isSlide&&(!state.track||!state.rail))||( !isSlide&&!state.cover)){
-    alert("当前门配置不完整，无法暂存。请先选完门型/系列/颜色/轨道或包套/尺寸。"); return;
+  if(isSlide){
+    document.getElementById("door-w").value=cfg.w||"";
+    document.getElementById("door-h").value=cfg.h||"";
+    document.getElementById("door-count").value=cfg.count||1;
+  }else{
+    document.getElementById("set-w").value=cfg.w||"";
+    document.getElementById("set-h").value=cfg.h||"";
+    document.getElementById("set-count").value=cfg.count||1;
   }
-  state.stashed.push(cfg);
-  // 清空 state 开新门
-  Object.assign(state,{doortype:null,series:null,color:null,track:null,rail:null,cover:null,bagua:null,glassItems:[{name:"",perSqm:0}],locks:0,hinge2d:0});
+  document.getElementById("wall-thk").value=cfg.wall||"";
+  document.getElementById("gap-len").value=cfg.gap||"";
   renderGlassItems();
   render();
 }
-
-/* 移除暂存 */
-function removeStashed(idx){
-  state.stashed.splice(idx,1);
-  renderQuote();
+/* 切换到第 i 个标签 */
+function switchTab(i){
+  if(i<0||i>=state.tabs.length||i===state.activeTab) return;
+  state.tabs[state.activeTab].cfg=captureTab();
+  state.activeTab=i;
+  restoreTab(state.tabs[i].cfg);
+  renderTabs();
+}
+/* +1 新建标签（当前门自动保存到旧标签） */
+function addTab(){
+  state.tabs[state.activeTab].cfg=captureTab();
+  state.tabs.push({cfg:null});
+  state.activeTab=state.tabs.length-1;
+  Object.assign(state,{region:"national",doortype:null,series:null,color:null,glass:"单玻",
+    track:null,rail:null,cover:null,bagua:null,glassItems:[{name:"",perSqm:0}],locks:0,hinge2d:0});
+  ["cust-name","cust-phone","cust-addr","door-w","door-h","door-count","set-w","set-h","set-count","wall-thk","gap-len"]
+    .forEach(id=>{ const el=document.getElementById(id); if(el) el.value=""; });
+  renderGlassItems();
+  render();
+  renderTabs();
+}
+/* 关闭标签 */
+function closeTab(i){
+  if(state.tabs.length<=1){ alert("至少保留一个标签页。"); return; }
+  state.tabs.splice(i,1);
+  if(state.activeTab>=state.tabs.length) state.activeTab=state.tabs.length-1;
+  if(state.activeTab>i) state.activeTab--;
+  restoreTab(state.tabs[state.activeTab].cfg);
+  renderTabs();
+}
+/* 渲染标签栏 */
+function renderTabs(){
+  const bar=document.getElementById("tab-bar");
+  if(!bar) return;
+  bar.innerHTML=state.tabs.map((t,i)=>{
+    // 当前激活页若未保存过快照，实时抓取显示
+    const cfg=(t.cfg && i!==state.activeTab) ? t.cfg : (t.cfg || captureTab());
+    const amt=calcDoorTotal(cfg);
+    const info=cfg.doortype?((cfg.doortype+(cfg.series?" · "+cfg.series:""))):"新报价";
+    return `<div class="tab-item ${i===state.activeTab?"on":""}" onclick="switchTab(${i})" title="点击切换到此报价">
+      <span class="tab-no">${i+1}</span>
+      <span class="tab-info">${info}</span>
+      ${amt>0?`<span class="tab-amt">¥${amt.toLocaleString()}</span>`:""}
+      ${state.tabs.length>1?`<span class="tab-del" onclick="event.stopPropagation();closeTab(${i})" title="关闭此页">×</span>`:""}
+    </div>`;
+  }).join("")+`<div class="tab-add" onclick="addTab()" title="新建一扇门（当前页自动保存）">+1</div>`;
 }
 
 /* ================= 历史记录与清空 ================= */
@@ -1066,21 +1141,61 @@ const HKEY="boshang_quotes_v1";
 function loadHistory(){ try{ return JSON.parse(localStorage.getItem(HKEY))||[]; }catch(e){ return []; } }
 function saveHistory(h){ try{ localStorage.setItem(HKEY, JSON.stringify(h)); }catch(e){} }
 
-/* 保存报价：合并暂存 + 当前 */
-async function saveQuote(){
-  const body=document.getElementById("quote-body");
-  if(!body || body.innerHTML.indexOf("请依次完成")>-1){ alert("请先完成选择，生成报价后再保存。"); return; }
-  const curCfg=snapshotCfg();
-  const curResult=calcDoorTotal(curCfg);
-  if(state.stashed.length===0 && !curResult){ alert("请先完成选择，生成报价后再保存。"); return; }
-  if(state.stashed.length>0 && !curResult){ alert("当前编辑中的门配置不完整，请先补全再保存。"); return; }
-  const custName=document.getElementById("cust-name").value;
-  const custPhone=document.getElementById("cust-phone").value;
-  const allDoors=state.stashed.map(s=>Object.assign({},s));
-  if(curResult>0) allDoors.push(curCfg);
+/* 保存报价：弹窗选择哪些门合成一单 */
+function saveQuote(){
+  const list=document.getElementById("save-picker-list");
+  // 收集所有标签的门配置
+  const doorsCfg=state.tabs.map((t,i)=>{ t.cfg=t.cfg||captureTab(); return {cfg:t.cfg, idx:i}; });
+  const valid=doorsCfg.filter(d=>calcDoorTotal(d.cfg)>0);
+  if(valid.length===0){ alert("请先完成选择，生成报价后再保存。"); return; }
+  list.innerHTML=doorsCfg.map((d,i)=>{
+    const amt=calcDoorTotal(d.cfg);
+    const info=d.cfg.doortype?((d.cfg.doortype+(d.cfg.series?" · "+d.cfg.series:""))+(d.cfg.color?" · "+d.cfg.color:"")):"（未配置）";
+    return `<label style="display:flex;align-items:center;gap:10px;padding:9px 10px;margin-bottom:6px;border:.5px solid var(--glass-border);border-radius:9px;background:rgba(255,255,255,.18);cursor:pointer;font-size:13px;">
+      <input type="checkbox" class="save-check" data-idx="${i}" ${amt>0?"checked":""} ${amt<=0?"disabled":""} style="flex:none;">
+      <span style="flex:1;">第${i+1}门：${info} ${d.cfg.w?"· "+d.cfg.w+"×"+d.cfg.h+" mm":""}</span>
+      <span style="font-weight:600;color:var(--brand);">${amt>0?"¥"+amt.toLocaleString():"未配置"}</span>
+    </label>`;
+  }).join("");
+  const m=document.getElementById("save-picker");
+  m.classList.remove("closing");
+  m.style.display="";
+  void m.offsetWidth;
+  m.classList.add("open");
+}
+function toggleAllSave(on){
+  document.querySelectorAll(".save-check").forEach(c=>{ if(!c.disabled) c.checked=on; });
+}
+function closeSavePicker(){
+  const m=document.getElementById("save-picker");
+  m.classList.remove("open");
+  m.classList.add("closing");
+  setTimeout(()=>{ m.style.display="none"; m.classList.remove("closing"); },320);
+}
+function confirmSave(){
+  const picked=[...document.querySelectorAll(".save-check:checked")].map(c=>parseInt(c.dataset.idx));
+  if(picked.length===0){ alert("请至少勾选一门。"); return; }
+  const doors=picked.map(i=>({cfg:state.tabs[i].cfg||captureTab()})).map(d=>Object.assign({},d.cfg));
+  const rec=buildRecord(doors);
+  closeSavePicker();
+  cloudSaveQuote(rec).then(ok=>{
+    if(!ok) return;
+    // 保存后移除已保存的标签
+    state.tabs=state.tabs.filter((_,i)=>!picked.includes(i));
+    if(state.tabs.length===0) state.tabs=[{cfg:null}];
+    state.activeTab=0;
+    restoreTab(state.tabs[0].cfg);
+    renderTabs();
+    const btn=document.querySelector(".quote-actions .btn:not(.ghost)");
+    if(btn){ const old=btn.textContent; btn.textContent="已保存 ✓"; btn.disabled=true;
+      setTimeout(()=>{ btn.textContent=old; btn.disabled=false; },1500); }
+  });
+}
+/* 由门配置列表合成一单报价记录 */
+function buildRecord(doors){
   const allRows=[];
   let grandTotal=0;
-  allDoors.forEach((d,i)=>{
+  doors.forEach((d,i)=>{
     const t=calcDoorTotal(d);
     grandTotal+=t;
     // 重建明细行
@@ -1144,18 +1259,11 @@ async function saveQuote(){
     // 二维合页（仅支持系列）
     if(supportsHinge2d(d.doortype, d.series) && (d.hinge2d||0)>0) allRows.push(["二维合页选配",d.hinge2d+" 套","+20 元/套","—",d.hinge2d*20]);
   });
-  const rec={
+  return {
     time:new Date().toLocaleString("zh-CN"),
-    doors:allDoors,
+    doors:doors,
     rows:allRows, total:roundCent(grandTotal)
   };
-  const ok=await cloudSaveQuote(rec);
-  if(!ok) return;
-  state.stashed=[];
-  render();
-  const btn=document.querySelector(".quote-actions .btn:not(.ghost)");
-  if(btn){ const old=btn.textContent; btn.textContent="已保存 ✓"; btn.disabled=true;
-    setTimeout(()=>{ btn.textContent=old; btn.disabled=false; },1500); }
 }
 function openHistory(){
   renderHistoryList();
@@ -1256,38 +1364,24 @@ function printHistory(i){
   f.onload=()=>{ f.contentWindow.focus(); f.contentWindow.print(); setTimeout(()=>document.body.removeChild(f),800); };
   f.srcdoc=doc;
 }
-/* 把历史报价回填到主系统继续调整（调整后自动存为新记录） */
+/* 把历史报价回填到主系统继续调整（每门一个标签页） */
 function editHistory(i){
-  const r=CLOUD_QUOTES[i];
+  const r=(window.HISTORY_VIEW||CLOUD_QUOTES)[i];
   if(!r) return;
-  // 回填最后一扇门到当前编辑 + 其余到暂存
-  state.stashed=[];
-  state.glassItems=[];
   if(r.doors && r.doors.length>0){
-    const last=r.doors[r.doors.length-1];
-    Object.assign(state,{
-      region:last.region||"national", doortype:last.doortype, series:last.series, color:last.color,
-      track:last.track||null, rail:last.rail||null, cover:last.cover||null, bagua:last.bagua||null
-    });
-    const isSlide=last.doortype==="推拉门"||last.doortype==="复古门·推拉";
-    const vals={ "door-w":last.w, "door-h":last.h, "door-count":last.count,
-      "set-w":last.w, "set-h":last.h, "set-count":last.count,
-      "wall-thk":last.wall||0, "swing-wall":last.swingWall||24, "gap-len":last.gap||0,
-      "cust-name":"", "cust-phone":"", "cust-addr":"" };
-    Object.keys(vals).forEach(id=>{ const el=document.getElementById(id); if(el) el.value=vals[id]; });
-    state.glassItems=(last.extras||[]).map(e=>({name:e.name||e.desc||"",perSqm:e.perSqm||0}));
-    state.locks=last.locks||0;
-    state.hinge2d=last.hinge2d||0;
-    // 其余门放暂存
-    r.doors.slice(0,-1).forEach(d=>state.stashed.push(d));
+    // 每扇门生成一个标签页，最后一页为当前激活页
+    state.tabs=r.doors.map(d=>({cfg:Object.assign({},d)}));
+    state.activeTab=state.tabs.length-1;
   }
-  renderGlassItems();
+  restoreTab(state.tabs[state.activeTab].cfg);
   closeHistory();
-  render();
+  renderTabs();
 }
 function clearAll(){
+  state.tabs=[{cfg:null}];
+  state.activeTab=0;
   Object.assign(state,{region:"national",doortype:"推拉门",series:null,color:null,glass:"单玻",
-    track:null,rail:null,cover:null,bagua:null,stashed:[],glassItems:[{name:"",perSqm:0}],locks:0,hinge2d:0});
+    track:null,rail:null,cover:null,bagua:null,glassItems:[{name:"",perSqm:0}],locks:0,hinge2d:0});
   const defaults={"door-w":"1500","door-h":"2400","door-count":"1","set-w":"1500","set-h":"2400","set-count":"1",
     "wall-thk":"0","swing-wall":"24","gap-len":"0",
     "cust-name":"","cust-phone":"","cust-addr":""};
