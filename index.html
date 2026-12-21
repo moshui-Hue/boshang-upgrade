@@ -130,6 +130,26 @@
   .tab-add{flex:none; padding:7px 14px; border:.5px dashed rgba(122,74,33,.35); border-radius:9px 9px 0 0;
     background:transparent; color:var(--brand-deep); cursor:pointer; font-size:13px; font-weight:600;}
   .tab-add:hover{background:rgba(255,255,255,.3);}
+  /* 报价卡片（截图发客户） */
+  .qc-card{background:#fff;border-radius:12px;padding:28px 32px;font-family:"Microsoft YaHei",sans-serif;}
+  .qc-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #8a5a2b;padding-bottom:14px;margin-bottom:18px;}
+  .qc-title{font-size:20px;font-weight:700;color:#8a5a2b;}
+  .qc-date{font-size:12px;color:#6b7280;}
+  .qc-cust{font-size:13px;color:#374151;margin-bottom:16px;line-height:1.7;}
+  .qc-cust b{color:#111;}
+  .qc-section{margin-bottom:16px;}
+  .qc-section-title{font-size:13px;font-weight:700;color:#8a5a2b;margin-bottom:8px;letter-spacing:.5px;}
+  .qc-items{display:grid;grid-template-columns:1fr 1fr;gap:6px 20px;}
+  .qc-item{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-bottom:1px dashed #e5e7eb;}
+  .qc-item .k{color:#6b7280;flex:none;margin-right:8px;}
+  .qc-item .v{color:#1f2329;font-weight:500;text-align:right;}
+  .qc-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:4px;}
+  .qc-table th{background:#f5f0ea;color:#8a5a2b;font-weight:600;padding:8px 10px;text-align:left;border:1px solid #e5e7eb;}
+  .qc-table th.r{text-align:right;}
+  .qc-table td{padding:7px 10px;border:1px solid #e5e7eb;color:#1f2329;}
+  .qc-table td.r{text-align:right;font-variant-numeric:tabular-nums;}
+  .qc-total{font-size:22px;font-weight:700;color:#8a5a2b;text-align:right;margin-top:14px;padding-top:12px;border-top:2px solid #8a5a2b;}
+  .qc-foot{font-size:11px;color:#9ca3af;margin-top:16px;text-align:center;}
   /* 附加项自填 */
   #glass-items .inline{margin-bottom:6px;}
   /* 岗位问答 */
@@ -252,7 +272,7 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.0.8</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.0.9</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
 
@@ -389,7 +409,7 @@
         <button class="btn ghost" onclick="openHistory()">历史记录</button>
         <button class="btn" onclick="saveQuote()">保存报价</button>
         <button class="btn ghost" onclick="clearAll()">清空</button>
-        <button class="btn ghost" onclick="window.print()">打印报价单</button>
+        <button class="btn ghost" onclick="showQuoteCard()">报价卡片</button>
       </div>
       <div id="quote-body">
         <div class="empty">请依次完成上方选择，报价将实时生成。点「+1」可新建一扇门。</div>
@@ -408,7 +428,7 @@
     <p style="font-size:14px; color:var(--sub); line-height:1.8; margin-bottom:6px;">
       <b>博尚家居 · 门窗报价软件</b><br>
       三套报价表已内嵌：全国统一价 / 临沂本地 / 临沂本地含安装<br>
-      计价逻辑按报价手册执行，报价单可打印、可存历史
+      计价逻辑按报价手册执行，点「报价卡片」截图发客户
     </p>
     <p style="font-size:13px; color:var(--sub); margin-bottom:18px;">
       使用提示：选地区 → 门型 → 系列 → 颜色 → 轨道/包套 → 尺寸，报价实时生成。<br>
@@ -418,6 +438,16 @@
   </div>
 </div>
 
+<!-- 报价卡片（截图发客户） -->
+<div id="quote-card" class="modal" style="display:none">
+  <div class="modal-mask" onclick="closeQuoteCard()"></div>
+  <div class="modal-box" style="max-width:560px;background:#fff;color:#1f2329;backdrop-filter:none;-webkit-backdrop-filter:none;">
+    <div id="quote-card-body" style="padding:28px 32px;"></div>
+    <div style="padding:0 32px 24px;text-align:center;">
+      <span style="font-size:12px;color:#9ca3af;">直接截图此区域发给客户</span>
+    </div>
+  </div>
+</div>
 <!-- 保存选择弹窗：选哪些门合成一单 -->
 <div id="save-picker" class="modal" style="display:none">
   <div class="modal-mask" onclick="closeSavePicker()"></div>
@@ -640,7 +670,7 @@ const REGIONS=[
   {id:"install", name:"临沂本地 · 含安装（C端业主）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="1.0.8";   // 系统升级版本号
+const APP_VERSION="1.0.9";   // 系统升级版本号
 const UPGRADE_URL="https://moshui-Hue.github.io/boshang-upgrade/";  // GitHub Pages 地址，升级源
 
 const state={region:"national", doortype:"推拉门", series:null, color:null, glass:"单玻",
@@ -1051,6 +1081,86 @@ function renderQuote(){
   currentRows=rows; currentTotal=total;
 
   renderTabs();
+}
+
+/* ============ 报价卡片（截图发客户） ============ */
+function showQuoteCard(){
+  const body=document.getElementById("quote-card-body");
+  const cust=[document.getElementById("cust-name").value,document.getElementById("cust-phone").value,document.getElementById("cust-addr").value].filter(Boolean);
+  const cfg=snapshotCfg();
+  const isSlide=state.doortype==="推拉门"||state.doortype==="复古门·推拉";
+  const isSet=!isSlide;
+  const row=state.series?priceRow():null;
+  if(!row||!state.color||(isSlide&&(!state.track||!state.rail))||(!isSlide&&!state.cover)){
+    body.innerHTML='<div style="text-align:center;color:#9ca3af;padding:40px;">请先完成选择，生成报价后再查看卡片。</div>';
+  }else{
+    const w=Math.max(100,num(isSlide?"door-w":"set-w")), h=Math.max(100,num(isSlide?"door-h":"set-h"));
+    const count=Math.max(1,num(isSlide?"door-count":"set-count"));
+    // 配置项一项一项列出
+    const items=[];
+    items.push(["门型",state.doortype]);
+    if(state.series) items.push(["产品系列",state.series]);
+    if(state.color) items.push(["颜色",state.color]);
+    if(isSlide){
+      if(state.track) items.push(["轨道",state.track]);
+      if(state.rail) items.push(["轨数",state.rail]);
+    }else{
+      if(state.cover) items.push(["包套",state.cover+"套"]);
+    }
+    if(state.bagua) items.push(["单独包套",state.bagua]);
+    items.push(["门洞尺寸",w+" × "+h+" mm"]);
+    if(count>1) items.push(["数量",count+(isSlide?"扇":"套")]);
+    if(isSlide&&state.bagua==="垭口蜂窝板空套"){
+      const gap=num("gap-len"); if(gap>0) items.push(["垭口长度",gap+" mm"]);
+    }
+    if(!isSlide&&state.cover==="双包"){
+      const wall=num("swing-wall"); if(wall>0) items.push(["墙厚",wall+" 公分"]);
+    }
+    if(isSlide&&state.bagua&&state.bagua!=="垭口蜂窝板空套"&&state.bagua!=="单包套"){
+      const wall=num("wall-thk"); if(wall>0) items.push(["墙厚",wall+" 公分"]);
+    }
+    // 玻璃
+    if(state.glass&&state.glass!=="单玻") items.push(["玻璃",state.glass]);
+    // 自填附加项
+    const extras=getExtraRows();
+    // 明细行
+    const detailRows=currentRows||[];
+    const total=currentTotal||0;
+    body.innerHTML=`
+      <div class="qc-card">
+        <div class="qc-head">
+          <div class="qc-title">博尚家居 · 门窗报价单</div>
+          <div class="qc-date">${new Date().toLocaleDateString("zh-CN")}</div>
+        </div>
+        ${cust.length?`<div class="qc-cust"><b>客户：</b>${cust.join(" ｜ ")}</div>`:""}
+        <div class="qc-section">
+          <div class="qc-section-title">配置明细</div>
+          <div class="qc-items">
+            ${items.map(it=>`<div class="qc-item"><span class="k">${it[0]}</span><span class="v">${it[1]}</span></div>`).join("")}
+          </div>
+        </div>
+        <div class="qc-section">
+          <div class="qc-section-title">费用明细</div>
+          <table class="qc-table">
+            <tr><th>项目</th><th>规格</th><th class="r">单价</th><th class="r">数量</th><th class="r">金额</th></tr>
+            ${detailRows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="r">${r[2]}</td><td class="r">${r[3]}</td><td class="r">${r[4].toLocaleString()}</td></tr>`).join("")}
+          </table>
+        </div>
+        <div class="qc-total">¥ ${total.toLocaleString()}</div>
+        <div class="qc-foot">博尚家居 · 门窗报价单 ｜ 价格版本 2026-7.7</div>
+      </div>`;
+  }
+  const m=document.getElementById("quote-card");
+  m.classList.remove("closing");
+  m.style.display="";
+  void m.offsetWidth;
+  m.classList.add("open");
+}
+function closeQuoteCard(){
+  const m=document.getElementById("quote-card");
+  m.classList.remove("open");
+  m.classList.add("closing");
+  setTimeout(()=>{ m.style.display="none"; m.classList.remove("closing"); },320);
 }
 
 /* ============ 多标签页（浏览器式报价页） ============ */
