@@ -272,12 +272,11 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.0.9</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.1.0</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
 
       <button class="btn ghost" style="width:auto;padding:8px 18px;" onclick="checkUpgrade()">系统升级</button>
-      <button class="btn ghost" style="width:auto;padding:8px 18px;" onclick="window.print()">打印报价单</button>
     </div>
   </header>
 
@@ -670,7 +669,7 @@ const REGIONS=[
   {id:"install", name:"临沂本地 · 含安装（C端业主）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="1.0.9";   // 系统升级版本号
+const APP_VERSION="1.1.0";   // 系统升级版本号
 const UPGRADE_URL="https://moshui-Hue.github.io/boshang-upgrade/";  // GitHub Pages 地址，升级源
 
 const state={region:"national", doortype:"推拉门", series:null, color:null, glass:"单玻",
@@ -1046,7 +1045,11 @@ function renderQuote(){
       const doorFee=exact<limitArea()?unit:roundCent(coef*exact);
       const sub=roundCent(doorFee*count);
       total+=sub;
-      rows.push(["门款（系数折算）","系数 "+coef.toFixed(2)+" 元/m²（套价"+unit+"÷1.7，限1.7m²）",coef.toFixed(2)+" 元/m²",exact.toFixed(4)+" m² ×"+count,sub]);
+      if(exact<limitArea()){
+        rows.push(["门款（1.7m²内）",state.cover+"套",unit+" 元/套",count+" 套",sub]);
+      }else{
+        rows.push(["门款（超出1.7m²）","系数 "+coef.toFixed(2)+" 元/m²",coef.toFixed(2)+" 元/m²",exact.toFixed(4)+" m² ×"+count,sub]);
+      }
     }
     if(state.cover==="双包"){
       const wall=num("swing-wall");
@@ -1105,10 +1108,11 @@ function showQuoteCard(){
       if(state.track) items.push(["轨道",state.track]);
       if(state.rail) items.push(["轨数",state.rail]);
     }else{
-      if(state.cover) items.push(["包套",state.cover+"套"]);
+      if(state.cover) items.push(["包套方式",state.cover+"套"]);
     }
     if(state.bagua) items.push(["单独包套",state.bagua]);
-    items.push(["门洞尺寸",w+" × "+h+" mm"]);
+    items.push(["门洞宽度",w+" mm"]);
+    items.push(["门洞高度",h+" mm"]);
     if(count>1) items.push(["数量",count+(isSlide?"扇":"套")]);
     if(isSlide&&state.bagua==="垭口蜂窝板空套"){
       const gap=num("gap-len"); if(gap>0) items.push(["垭口长度",gap+" mm"]);
@@ -1346,7 +1350,11 @@ function buildRecord(doors){
       }else{
         const coef=round2(unit/limitArea());
         const doorFee=exact<limitArea()?unit:roundCent(coef*exact);
-        allRows.push(["门款（系数折算）","系数 "+coef.toFixed(2)+" 元/m²",coef.toFixed(2)+" 元/m²",exact.toFixed(4)+" m² ×"+count,roundCent(doorFee*count)]);
+        if(exact<limitArea()){
+          allRows.push(["门款（1.7m²内）",d.cover+"套",unit+" 元/套",count+" 套",roundCent(doorFee*count)]);
+        }else{
+          allRows.push(["门款（超出1.7m²）","系数 "+coef.toFixed(2)+" 元/m²",coef.toFixed(2)+" 元/m²",exact.toFixed(4)+" m² ×"+count,roundCent(doorFee*count)]);
+        }
       }
       if(d.cover==="双包"){
         const wall=d.wall||0;
@@ -1404,7 +1412,6 @@ function renderHistoryList(){
       <div class="h-sub">${r.doors&&r.doors.length>0 ? r.doors.map(d=>d.w+"×"+d.h).join(" / ")+" mm ｜ 共"+r.doors.length+"门" : "—"}</div>
       <div class="h-ops">
         <button class="btn ghost small" onclick="viewHistory(${i})">查看明细</button>
-        <button class="btn ghost" onclick="printHistory(${i})">打印</button>
         ${canDel?`<button class="btn ghost small danger" onclick="delHistory(${i})">删除</button>`:""}
       </div>
     </div>`;
@@ -1423,7 +1430,6 @@ function viewHistory(i){
     <div class="total" style="font-size:24px; font-weight:700; color:var(--brand); text-align:center; padding:10px 0;">¥ ${Number(r.total).toLocaleString()}</div>
     <div class="h-ops">
       <button class="btn" onclick="editHistory(${i})">调整此报价</button>
-      <button class="btn ghost" onclick="printHistory(${i})">打印此报价单</button>
       <button class="btn ghost" onclick="renderHistoryList()">返回列表</button>
     </div>`;
 }
@@ -1435,45 +1441,7 @@ function delHistory(i){
   const h=loadHistory(); h.splice(i,1); saveHistory(h);
   renderHistoryList();
 }
-/* 打印某条历史报价单（隐藏窗口只打单据） */
-function printHistory(i){
-  const r=(window.HISTORY_VIEW||CLOUD_QUOTES)[i];
-  if(!r) return;
-  const dt=String(r.time).split(" ")[0]||"";
-  const cust=r.owner_name?("报价人："+r.owner_name):"";
-  const doc=`
-  <!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>报价单</title>
-  <style>
-    body{font-family:"Microsoft YaHei",sans-serif; color:#1f2329; padding:28px 32px; max-width:680px; margin:0 auto;}
-    h1{font-size:20px; color:#8a5a2b; margin:0 0 14px;}
-    .hint{font-size:12px; color:#6b7280; margin-bottom:12px;}
-    .cfg{border:1px solid #e5e7eb; border-radius:8px; padding:10px 14px; margin-bottom:14px; font-size:13px;}
-    .cfg div{display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px dashed #e5e7eb;}
-    .cfg div:last-child{border-bottom:none;}
-    .cfg .k{color:#6b7280;}
-    table{width:100%; border-collapse:collapse; font-size:13px;}
-    th,td{padding:7px 6px; border-bottom:1px solid #e5e7eb; text-align:left;}
-    th{color:#6b7280; font-weight:500; font-size:12px;}
-    td.r,th.r{text-align:right;}
-    .total{font-size:24px; font-weight:700; color:#8a5a2b; text-align:center; padding:12px 0;}
-    .total small{font-size:12px; color:#6b7280; font-weight:400;}
-    .foot{font-size:12px; color:#6b7280; text-align:center; margin-top:8px;}
-  </style></head><body>
-    <h1>博尚家居 · 门窗报价单</h1>
-    ${cust?`<div class="hint">${cust}</div>`:""}
-    <table>
-      <tr><th>项目</th><th>规格</th><th class="r">单价</th><th class="r">数量</th><th class="r">金额</th></tr>
-      ${r.rows.map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td><td class="r">${x[2]}</td><td class="r">${x[3]}</td><td class="r">${x[4].toLocaleString()}</td></tr>`).join("")}
-    </table>
-    <div class="total">¥ ${r.total.toLocaleString()}</div>
-    <div class="foot">报价日期：${dt}</div>
-  </body></html>`;
-  const f=document.createElement("iframe");
-  f.style.cssText="position:fixed; right:-9999px; bottom:0; width:720px; height:600px; border:none;";
-  document.body.appendChild(f);
-  f.onload=()=>{ f.contentWindow.focus(); f.contentWindow.print(); setTimeout(()=>document.body.removeChild(f),800); };
-  f.srcdoc=doc;
-}
+
 /* 把历史报价回填到主系统继续调整（每门一个标签页） */
 function editHistory(i){
   const r=(window.HISTORY_VIEW||CLOUD_QUOTES)[i];
