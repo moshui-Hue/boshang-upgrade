@@ -268,7 +268,7 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.2.1</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.3.0</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
 
@@ -439,8 +439,9 @@
   <div class="modal-mask" onclick="closeQuoteCard()"></div>
   <div class="modal-box" style="max-width:560px;background:#fff;color:#1f2329;backdrop-filter:none;-webkit-backdrop-filter:none;">
     <div id="quote-card-body" style="padding:28px 32px;"></div>
-    <div style="padding:0 32px 24px;text-align:center;">
-      <span style="font-size:12px;color:#9ca3af;">直接截图此区域发给客户</span>
+    <div style="padding:0 32px 24px;display:flex;gap:8px;">
+      <button class="btn" style="flex:1;padding:12px;" onclick="saveQuoteCardImage()">保存图片</button>
+      <button class="btn ghost" style="flex:1;padding:12px;" onclick="closeQuoteCard()">关 闭</button>
     </div>
   </div>
 </div>
@@ -469,6 +470,7 @@
 </div>
 
 <script src="sdk.global.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script>
 /* ============ 云服务初始化（本地SDK优先，CDN兜底） ============ */
 var CLOUD=null;
@@ -666,7 +668,7 @@ const REGIONS=[
   {id:"install", name:"临沂本地 · 含安装（C端业主）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="1.2.1";   // 系统升级版本号
+const APP_VERSION="1.3.0";   // 系统升级版本号
 const UPGRADE_URL="https://moshui-Hue.github.io/boshang-upgrade/";  // GitHub Pages 地址，升级源
 
 const state={region:"national", doortype:"推拉门", series:null, color:null, glass:"单玻",
@@ -1097,18 +1099,14 @@ function showQuoteCard(){
     const w=Math.max(100,num(isSlide?"door-w":"set-w")), h=Math.max(100,num(isSlide?"door-h":"set-h"));
     const count=Math.max(1,num(isSlide?"door-count":"set-count"));
     const exact=w*h/1000000, a2=round2(exact);
-    // 料型规格
     const profileStr=(PROFILE[state.doortype]&&PROFILE[state.doortype][state.series])||"";
-    // 计费面积
     const mode=pricingMode();
     let useA;
     if(mode==="sq") useA=Math.max(1.5,a2);
-    else useA=exact; // 按套用精确面积
-    // 单价
+    else useA=exact;
     let unitPrice;
     if(isSlide){ unitPrice=row.track[state.track][state.rail]; }
     else{ unitPrice=row.price[state.cover]; }
-    // 门款金额
     const doorFee=calcDoorTotal(cfg);
     // 包套
     let baguaType="不需要包套", baguaLen=0, baguaPerM=0, baguaTotal=0;
@@ -1125,7 +1123,7 @@ function showQuoteCard(){
         baguaTotal=roundCent(baguaLen*perM);
       }
     }
-    // 玻璃
+    // 玻璃加价
     const glassItems=getExtraRows();
     const glassTotal=glassItems.reduce((s,r)=>s+r[4],0);
     // 其他附加
@@ -1138,13 +1136,19 @@ function showQuoteCard(){
     let wallThk=0;
     if(isSlide&&state.bagua&&state.bagua!=="垭口蜂窝板空套"&&state.bagua!=="单包套") wallThk=num("wall-thk");
     if(!isSlide&&state.cover==="双包") wallThk=num("swing-wall");
-    // 标配玻璃描述
+    // 标配玻璃
     let stdGlass="";
     if(state.glass==="双玻") stdGlass="白玻、白油砂、欧灰（单层）（双玻）";
     else stdGlass="超白玻、超白油砂、欧灰、欧灰油砂（单玻）";
-
+    // 所有明细行（从 currentRows 取，确保不漏）
+    const allRows=currentRows||[];
+    // 分类：门款行 / 包套行 / 玻璃行 / 其他行
+    const doorRows=allRows.filter(r=>r[0].includes("门款"));
+    const baguaRows=allRows.filter(r=>r[0].includes("包套")||r[0].includes("垭口")||r[0].includes("周长"));
+    const glassRows=glassItems;
+    const otherRows=allRows.filter(r=>!r[0].includes("门款")&&!r[0].includes("包套")&&!r[0].includes("垭口")&&!r[0].includes("周长")&&!glassItems.some(g=>r[0].includes(g[0].split("（")[0])));
     body.innerHTML=`
-      <div class="qc-card">
+      <div class="qc-card" id="qc-card-inner">
         <div class="qc-head">
           <div class="qc-title">博尚家居 · 报价单</div>
           <div class="qc-date">${new Date().toLocaleDateString("zh-CN")}</div>
@@ -1167,6 +1171,7 @@ function showQuoteCard(){
             <div class="qc-row"><span class="k">实际面积</span><span class="v">${exact.toFixed(2)} ㎡</span></div>
             <div class="qc-row"><span class="k">计费面积</span><span class="v">${useA.toFixed(2)} ㎡</span></div>
             <div class="qc-row"><span class="k">单价</span><span class="v">¥${unitPrice} ${mode==="sq"?"元/㎡":"元/套"}</span></div>
+            ${doorRows.map(r=>`<div class="qc-row"><span class="k">${r[0]}</span><span class="v">${r[1]} ｜ ${r[2]} ｜ ${r[3]} ｜ ¥${r[4].toLocaleString()}</span></div>`).join("")}
             <div class="qc-row"><span class="k">门款金额</span><span class="v">¥${doorFee.toLocaleString()}</span></div>
             <div class="qc-row"><span class="k">门款附加项金额</span><span class="v">¥${(glassTotal+otherTotal).toLocaleString()}</span></div>
           </div>
@@ -1178,6 +1183,7 @@ function showQuoteCard(){
             <div class="qc-row"><span class="k">包套长度</span><span class="v">${baguaLen.toFixed(2)} m</span></div>
             <div class="qc-row"><span class="k">包套单价</span><span class="v">¥${baguaPerM} / m</span></div>
             <div class="qc-row"><span class="k">包套总价</span><span class="v">¥${baguaTotal.toLocaleString()}</span></div>
+            ${baguaRows.filter(r=>!r[0].includes("总价")).map(r=>`<div class="qc-row"><span class="k">${r[0]}</span><span class="v">${r[1]} ｜ ${r[2]} ｜ ${r[3]} ｜ ¥${r[4].toLocaleString()}</span></div>`).join("")}
           </div>
         </div>
         <div class="qc-section">
@@ -1185,13 +1191,14 @@ function showQuoteCard(){
           <div class="qc-detail">
             <div class="qc-row"><span class="k">玻璃类型</span><span class="v">${state.glass}</span></div>
             <div class="qc-row"><span class="k">标配玻璃</span><span class="v">${stdGlass}</span></div>
-            ${glassItems.map(g=>`<div class="qc-row"><span class="k">玻璃款式</span><span class="v">${g[1]} · ${g[2]} · ${g[4].toLocaleString()}元</span></div>`).join("")}
+            ${glassRows.map(g=>`<div class="qc-row"><span class="k">${g[0].split("（")[0]}</span><span class="v">${g[1]} ｜ ${g[2]} ｜ ${g[3]} ｜ ¥${g[4].toLocaleString()}</span></div>`).join("")}
           </div>
         </div>
-        ${otherItems.length?`<div class="qc-section">
+        ${otherRows.length||otherItems.length?`<div class="qc-section">
           <div class="qc-section-title">【其 他】</div>
           <div class="qc-detail">
             ${otherItems.map(o=>`<div class="qc-row"><span class="k">· ${o.name}</span><span class="v">${o.qty}×${o.unit} = ¥${o.fee.toLocaleString()}</span></div>`).join("")}
+            ${otherRows.map(r=>`<div class="qc-row"><span class="k">· ${r[0]}</span><span class="v">${r[1]} ｜ ${r[2]} ｜ ${r[3]} ｜ ¥${r[4].toLocaleString()}</span></div>`).join("")}
             <div class="qc-row"><span class="k">其他加价</span><span class="v">¥${otherTotal.toLocaleString()}</span></div>
           </div>
         </div>`:""}
@@ -1205,6 +1212,18 @@ function showQuoteCard(){
   m.style.display="";
   void m.offsetWidth;
   m.classList.add("open");
+}
+/* 保存报价卡片为图片 */
+function saveQuoteCardImage(){
+  const el=document.getElementById("qc-card-inner");
+  if(!el){ alert("请先生成报价卡片。"); return; }
+  if(typeof html2canvas==="undefined"){ alert("图片组件加载中，请稍后重试。"); return; }
+  html2canvas(el,{scale:2,backgroundColor:"#ffffff",useCORS:true}).then(canvas=>{
+    const link=document.createElement("a");
+    link.download="博尚报价单_"+new Date().toISOString().slice(0,10)+".png";
+    link.href=canvas.toDataURL("image/png");
+    link.click();
+  }).catch(e=>{ alert("保存失败："+e.message); });
 }
 function closeQuoteCard(){
   const m=document.getElementById("quote-card");
