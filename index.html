@@ -268,7 +268,7 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.3.4</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.3.5</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
 
@@ -361,7 +361,7 @@
           <div class="field"><label>门洞宽（mm）</label><input type="number" id="set-w" value="1500" min="100" step="10"></div>
           <div class="field"><label>门洞高（mm）</label><input type="number" id="set-h" value="2400" min="100" step="10"></div>
           <div class="field"><label>门数量（套）</label><input type="number" id="set-count" value="1" min="1" step="1"></div>
-          <div class="field"><label>开向</label><select id="swing-dir"><option value="左内开">左内开</option><option value="右内开">右内开</option><option value="左外开">左外开</option><option value="右外开">右外开</option></select></div>
+          <div class="field"><label>开向</label><div class="opts" id="swing-dir-opts"></div></div>
         </div>
         <div id="swing-wall-field" style="display:none">
           <div class="field"><label>双包套墙厚（公分，仅双包套超出 24 公分加价）</label><input type="number" id="swing-wall" value="24" min="0" step="0.5"></div>
@@ -668,7 +668,7 @@ const REGIONS=[
   {id:"install", name:"临沂本地 · 含安装（C端业主）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="1.3.4";   // 系统升级版本号
+const APP_VERSION="1.3.5";   // 系统升级版本号
 const UPGRADE_URL="https://moshui-Hue.github.io/boshang-upgrade/";  // GitHub Pages 地址，升级源
 
 const state={region:"national", doortype:"推拉门", series:null, color:null, glass:"单玻",
@@ -788,6 +788,9 @@ function render(){
   document.getElementById("size-slider").style.display = (isSlide && !noType)? "":"none";
   document.getElementById("size-set").style.display = (!isSlide && !noType)? "":"none";
   document.getElementById("swing-wall-field").style.display = (!isSlide && !noType)? "":"none";
+  // 开向按钮式选择
+  const swingDirs=["左内开","右内开","左外开","右外开"];
+  opts("swing-dir-opts",swingDirs,v=>v,v=>{state.swingDir=v; renderQuote();}, state.swingDir, v=>{state.swingDir="左内开"; renderQuote();});
   renderAreaHint();
   renderQuote();
   renderGlassItems();
@@ -1264,7 +1267,7 @@ function restoreTab(cfg){
   }
   document.getElementById("wall-thk").value=cfg.wall||"";
   document.getElementById("gap-len").value=cfg.gap||"";
-  const sd=document.getElementById("swing-dir"); if(sd) sd.value=cfg.swingDir||"左内开";
+
   renderGlassItems();
   render();
 }
