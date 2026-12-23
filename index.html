@@ -234,16 +234,16 @@
   .field input,.field select{font-size:14px;padding:8px 10px;}
   /* 开向下拉框液态玻璃样式 */
   #swing-dir{
-    appearance:none;-webkit-appearance:none;
-    background:rgba(255,255,255,.15) !important;
+    -webkit-appearance:none!important;-moz-appearance:none!important;appearance:none!important;
+    background-color:rgba(255,255,255,.18)!important;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a5a2b' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")!important;
+    background-repeat:no-repeat!important;background-position:right 12px center!important;
+    border:.5px solid rgba(255,255,255,.35)!important;border-radius:10px!important;
     backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-    border:.5px solid rgba(255,255,255,.3) !important;
-    border-radius:10px;color:#3a3530;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a5a2b' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") !important;
-    background-repeat:no-repeat;background-position:right 12px center;
-    padding-right:32px;
+    color:#3a3530!important;font-size:14px;padding:8px 32px 8px 10px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.2);
   }
-  #swing-dir option{background:#f5f0ea;color:#3a3530;}
+  #swing-dir option{background:#f5f0ea!important;color:#3a3530!important;}
   .quote-actions{flex-wrap:wrap;gap:6px;}
   .quote-actions .btn{flex:1;min-width:80px;font-size:13px;padding:9px 6px;}
   .tab-bar{gap:4px;}
@@ -340,7 +340,7 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.5.1</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.5.2</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
 
@@ -740,7 +740,7 @@ const REGIONS=[
   {id:"install", name:"临沂本地 · 含安装（C端业主）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="1.5.1";   // 系统升级版本号
+const APP_VERSION="1.5.2";   // 系统升级版本号
 // 升级源（多源：jsdelivr CDN 优先，GitHub Pages 兜底）
 const UPGRADE_SOURCES=[
   "https://cdn.jsdelivr.net/gh/moshui-Hue/boshang-upgrade@master/index.html",
