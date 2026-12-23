@@ -268,7 +268,7 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.3.0</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.3.1</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
 
@@ -437,8 +437,8 @@
 <!-- 报价卡片（截图发客户） -->
 <div id="quote-card" class="modal" style="display:none">
   <div class="modal-mask" onclick="closeQuoteCard()"></div>
-  <div class="modal-box" style="max-width:560px;background:#fff;color:#1f2329;backdrop-filter:none;-webkit-backdrop-filter:none;">
-    <div id="quote-card-body" style="padding:28px 32px;"></div>
+  <div class="modal-box" style="max-width:560px;background:#fff;color:#1f2329;backdrop-filter:none;-webkit-backdrop-filter:none;max-height:92vh;overflow-y:auto;">
+    <div id="quote-card-body" style="padding:28px 32px;overflow-y:auto;"></div>
     <div style="padding:0 32px 24px;display:flex;gap:8px;">
       <button class="btn" style="flex:1;padding:12px;" onclick="saveQuoteCardImage()">保存图片</button>
       <button class="btn ghost" style="flex:1;padding:12px;" onclick="closeQuoteCard()">关 闭</button>
@@ -668,7 +668,7 @@ const REGIONS=[
   {id:"install", name:"临沂本地 · 含安装（C端业主）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="1.3.0";   // 系统升级版本号
+const APP_VERSION="1.3.1";   // 系统升级版本号
 const UPGRADE_URL="https://moshui-Hue.github.io/boshang-upgrade/";  // GitHub Pages 地址，升级源
 
 const state={region:"national", doortype:"推拉门", series:null, color:null, glass:"单玻",
