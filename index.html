@@ -340,7 +340,7 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.6.0</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.7.0</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
 
@@ -616,6 +616,7 @@ const PROFILE = {
     "特惠复古门":"型材 40/13/1.4",
     "臻惠复古门平开":"型材 40/13/4.0",
     "梵境复古门平开":"型材 40/16/1.6",
+    "多巴胺系列复古门平开":"型材 40/13/1.4",
   },
 };
 /* 计价方式：sq=按平方（元/m²）/ set=按套（元/套，限1.7m²走系数折算） */
@@ -640,10 +641,10 @@ function buildTables(){
         {colors:G.A_light,  track:{地轨:{单轨:168,双轨:168,三联动:248},吊轨:null}},
         {colors:G.A_dark,  track:{地轨:{单轨:188,双轨:188,三联动:268},吊轨:null}}],
       "臻选系列":[
-        {colors:G.A_light2, track:{地轨:{单轨:198,双轨:198,三联动:288},吊轨:null}},
-        {colors:G.A_dark,   track:{地轨:{单轨:208,双轨:208,三联动:298},吊轨:null}}],
+        {colors:G.A_light2, track:{地轨:{单轨:188,双轨:188,三联动:268},吊轨:null}},
+        {colors:G.A_dark,   track:{地轨:{单轨:208,双轨:208,三联动:288},吊轨:null}}],
       "臻品系列":[
-        {colors:G.A_dark2, track:{地轨:{单轨:198,双轨:198,三联动:288},吊轨:null}}],
+        {colors:G.A_dark2, track:{地轨:{单轨:198,双轨:198,三联动:278},吊轨:null}}],
       "臻惠完美":[
         {colors:G.A_light2, track:{地轨:{单轨:238,双轨:238,三联动:278,四联动:288},吊轨:{单轨:278,双轨:278,三联动:308,四联动:318}}},
         {colors:G.A_dark,   track:{地轨:{单轨:258,双轨:258,三联动:298,四联动:308},吊轨:{单轨:298,双轨:298,三联动:328,四联动:338}}}],
@@ -681,6 +682,7 @@ function buildTables(){
         {colors:G.A_light, price:{单包:668,双包:798}},
         {colors:G.A_dark,  price:{单包:728,双包:858}}],
       "梵境复古门平开":[{colors:G.walnut3, price:{单包:798,双包:958}}],
+      "多巴胺系列复古门平开":[{colors:["风雅绿","公主粉","可可黄","天青蓝","中国红"], price:{单包:758,双包:888}}],
     }
   };
   const LOCAL={
@@ -740,7 +742,7 @@ const REGIONS=[
   {id:"install", name:"临沂本地 · 含安装（C端业主）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="1.6.0";   // 系统升级版本号
+const APP_VERSION="1.7.0";   // 系统升级版本号
 // 升级源（多源：jsdelivr CDN 优先，GitHub Pages 兜底）
 const UPGRADE_SOURCES=[
   "https://cdn.jsdelivr.net/gh/moshui-Hue/boshang-upgrade@master/index.html",
@@ -901,7 +903,7 @@ function supportsLock(doortype, series){
 /* 二维合页支持判断：平开门全部 + 复古门·平开(特惠复古门除外) */
 function supportsHinge2d(doortype, series){
   if(doortype==="平开门") return true;
-  if(doortype==="复古门·平开") return series!=="特惠复古门";
+  if(doortype==="复古门·平开") return series!=="特惠复古门" && series!=="多巴胺系列复古门平开";
   return false;
 }
 /* 梵境双玻地轨双轨双缓+40判断 */
