@@ -268,7 +268,7 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.3.3</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.3.4</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
 
@@ -668,7 +668,7 @@ const REGIONS=[
   {id:"install", name:"临沂本地 · 含安装（C端业主）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="1.3.3";   // 系统升级版本号
+const APP_VERSION="1.3.4";   // 系统升级版本号
 const UPGRADE_URL="https://moshui-Hue.github.io/boshang-upgrade/";  // GitHub Pages 地址，升级源
 
 const state={region:"national", doortype:"推拉门", series:null, color:null, glass:"单玻",
@@ -1176,7 +1176,7 @@ function showQuoteCard(){
             <div class="qc-row"><span class="k">门款附加项金额</span><span class="v">¥${(glassTotal+otherTotal).toLocaleString()}</span></div>
           </div>
         </div>
-        <div class="qc-section">
+        ${isSlide?`<div class="qc-section">
           <div class="qc-section-title">【包 套】</div>
           <div class="qc-detail">
             <div class="qc-row"><span class="k">包套类型</span><span class="v">${baguaType}</span></div>
@@ -1185,7 +1185,7 @@ function showQuoteCard(){
             <div class="qc-row"><span class="k">包套总价</span><span class="v">¥${baguaTotal.toLocaleString()}</span></div>
             ${baguaRows.filter(r=>!r[0].includes("总价")).map(r=>`<div class="qc-row"><span class="k">${r[0]}</span><span class="v">${r[1]} ｜ ${r[2]} ｜ ${r[3]} ｜ ¥${r[4].toLocaleString()}</span></div>`).join("")}
           </div>
-        </div>
+        </div>`:""}
         <div class="qc-section">
           <div class="qc-section-title">【玻 璃】</div>
           <div class="qc-detail">
