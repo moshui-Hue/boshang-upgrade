@@ -340,7 +340,7 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.7.0</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.8.0</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
 
@@ -428,6 +428,8 @@
           <div class="field"><label>门洞宽（mm）</label><input type="number" id="door-w" value="1500" min="100" step="10"></div>
           <div class="field"><label>门洞高（mm）</label><input type="number" id="door-h" value="2400" min="100" step="10"></div>
           <div class="field"><label>门扇数量（扇）</label><input type="number" id="door-count" value="1" min="1" step="1"></div>
+          <div class="field"><label>固定扇数量（扇）</label><input type="number" id="fixed-count" value="0" min="0" step="1"></div>
+          <div class="field"><label>固定扇单价（元/m²）</label><input type="number" id="fixed-price" value="0" min="0" step="1" placeholder="填单价才计价"></div>
         </div>
         <div id="size-set" class="inline" style="display:none">
           <div class="field"><label>门洞宽（mm）</label><input type="number" id="set-w" value="1500" min="100" step="10"></div>
@@ -742,7 +744,7 @@ const REGIONS=[
   {id:"install", name:"临沂本地 · 含安装（C端业主）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="1.7.0";   // 系统升级版本号
+const APP_VERSION="1.8.0";   // 系统升级版本号
 // 升级源（多源：jsdelivr CDN 优先，GitHub Pages 兜底）
 const UPGRADE_SOURCES=[
   "https://cdn.jsdelivr.net/gh/moshui-Hue/boshang-upgrade@master/index.html",
@@ -753,7 +755,8 @@ let UPGRADE_URL=UPGRADE_SOURCES[0];
 
 const state={region:"national", doortype:"推拉门", series:null, color:null, glass:"单玻",
   track:null, rail:null, cover:null, bagua:null, swingDir:"左内开",
-  tabs:[{cfg:null}], activeTab:0, glassItems:[{name:"",perSqm:0}], locks:0, hinge2d:0};
+  tabs:[{cfg:null}], activeTab:0, glassItems:[{name:"",perSqm:0}], locks:0, hinge2d:0,
+  fixedCount:0, fixedPrice:0};
 
 function opts(id, items, getLabel, onPick, selected, onDeselect, clsFn){
   const box=document.getElementById(id);
@@ -1005,7 +1008,8 @@ function snapshotCfg(){
     count:num(isSlide?"door-count":"set-count"),
     wall:num("wall-thk"), gap:num("gap-len"),
     extras:(state.glassItems||[]).filter(it=>it.name&&parseFloat(it.perSqm)>0),
-    locks:state.locks||0, hinge2d:state.hinge2d||0, swingDir:state.swingDir||"左内开"
+    locks:state.locks||0, hinge2d:state.hinge2d||0, swingDir:state.swingDir||"左内开",
+    fixedCount:num("fixed-count"), fixedPrice:num("fixed-price")
   };
 }
 function calcDoorTotal(cfg){
@@ -1067,6 +1071,12 @@ function calcDoorTotal(cfg){
   if(supportsLock(cfg.doortype, cfg.series) && (cfg.locks||0)>0) total+=(cfg.locks||0)*30;
   // 二维合页（仅支持系列）
   if(supportsHinge2d(cfg.doortype, cfg.series) && (cfg.hinge2d||0)>0) total+=(cfg.hinge2d||0)*20;
+  // 固定扇（自定义单价 × 平方数 × 扇数）
+  if((cfg.fixedCount||0)>0 && (cfg.fixedPrice||0)>0){
+    const w=Math.max(100,cfg.w||0), h=Math.max(100,cfg.h||0);
+    const useArea=Math.max(1.5,round2(w*h/1000000));
+    total+=roundCent(useArea*(cfg.fixedPrice||0)*(cfg.fixedCount||0));
+  }
   return roundCent(total);
 }
 
@@ -1142,6 +1152,14 @@ function renderQuote(){
         rows.push(["双包套墙厚加价", wall+"公分（超24公分"+steps+"档）", note, count+" 套", fee]);
       }
     }
+  }
+  // 固定扇（自定义单价）
+  const fc=num("fixed-count"), fp=num("fixed-price");
+  if(fc>0 && fp>0){
+    const useA=Math.max(1.5,a2);
+    const fee=roundCent(useA*fp*fc);
+    total+=fee;
+    rows.push(["固定扇（自定义单价）",fp+" 元/m²",fp+" 元/m²",useA.toFixed(2)+" m² ×"+fc,fee]);
   }
   // 自填附加项
   getExtraRows().forEach(r=>{ total+=r[4]; rows.push(r); });
@@ -1249,6 +1267,7 @@ function showQuoteCard(){
             <div class="qc-row"><span class="k">规格 高×宽×墙厚</span><span class="v">${h} × ${w} × ${wallThk||0} mm</span></div>
             ${!isSlide?`<div class="qc-row"><span class="k">开向</span><span class="v">${state.swingDir}</span></div>`:""}
             <div class="qc-row"><span class="k">扇数</span><span class="v">${count} ${isSlide?"扇":"套"}</span></div>
+            ${isSlide&&num("fixed-count")>0&&num("fixed-price")>0?`<div class="qc-row"><span class="k">固定扇</span><span class="v">${num("fixed-count")} 扇 × ¥${num("fixed-price")}元/m²</span></div>`:""}
             <div class="qc-row"><span class="k">实际面积</span><span class="v">${exact.toFixed(2)} ㎡</span></div>
             <div class="qc-row"><span class="k">计费面积</span><span class="v">${useA.toFixed(2)} ㎡</span></div>
             <div class="qc-row"><span class="k">单价</span><span class="v">¥${unitPrice} ${mode==="sq"?"元/㎡":"元/套"}</span></div>
@@ -1328,7 +1347,8 @@ function restoreTab(cfg){
     color:cfg.color||null, glass:cfg.glass||"单玻", track:cfg.track||null, rail:cfg.rail||null,
     cover:cfg.cover||null, bagua:cfg.bagua||null,
     glassItems:(cfg.glassItems&&cfg.glassItems.length?cfg.glassItems:[{name:"",perSqm:0}]),
-    locks:cfg.locks||0, hinge2d:cfg.hinge2d||0, swingDir:cfg.swingDir||"左内开"
+    locks:cfg.locks||0, hinge2d:cfg.hinge2d||0, swingDir:cfg.swingDir||"左内开",
+    fixedCount:cfg.fixedCount||0, fixedPrice:cfg.fixedPrice||0
   });
   document.getElementById("cust-name").value=cfg.custName||"";
   document.getElementById("cust-phone").value=cfg.custPhone||"";
@@ -1345,8 +1365,10 @@ function restoreTab(cfg){
   }
   document.getElementById("wall-thk").value=cfg.wall||"";
   document.getElementById("gap-len").value=cfg.gap||"";
-
   const sd=document.getElementById("swing-dir"); if(sd) sd.value=cfg.swingDir||"左内开";
+  const fc=document.getElementById("fixed-count"); if(fc) fc.value=cfg.fixedCount||0;
+  const fp=document.getElementById("fixed-price"); if(fp) fp.value=cfg.fixedPrice||0;
+
   renderGlassItems();
   render();
 }
@@ -1364,10 +1386,9 @@ function addTab(){
   state.tabs.push({cfg:null});
   state.activeTab=state.tabs.length-1;
   Object.assign(state,{region:"national",doortype:null,series:null,color:null,glass:"单玻",
-    track:null,rail:null,cover:null,bagua:null,swingDir:"左内开",glassItems:[{name:"",perSqm:0}],locks:0,hinge2d:0});
-  ["cust-name","cust-phone","cust-addr","door-w","door-h","door-count","set-w","set-h","set-count","wall-thk","gap-len"]
+    track:null,rail:null,cover:null,bagua:null,swingDir:"左内开",glassItems:[{name:"",perSqm:0}],locks:0,hinge2d:0,fixedCount:0,fixedPrice:0});
+  ["cust-name","cust-phone","cust-addr","door-w","door-h","door-count","fixed-count","fixed-price","set-w","set-h","set-count","wall-thk","gap-len"]
     .forEach(id=>{ const el=document.getElementById(id); if(el) el.value=""; });
-  const sd=document.getElementById("swing-dir"); if(sd) sd.value=cfg.swingDir||"左内开";
   renderGlassItems();
   render();
   renderTabs();
@@ -1519,6 +1540,12 @@ function buildRecord(doors){
       const useArea=Math.max(1.5,round2(w*h/1000000));
       allRows.push([it.name+"（每平方+"+it.perSqm+"元）","—","—",useArea.toFixed(2)+" m²",roundCent(useArea*it.perSqm)]);
     });
+    // 固定扇（自定义单价）
+    if((d.fixedCount||0)>0 && (d.fixedPrice||0)>0){
+      const w2=Math.max(100,d.w), h2=Math.max(100,d.h);
+      const useA2=Math.max(1.5,round2(w2*h2/1000000));
+      allRows.push(["固定扇（自定义单价）",(d.fixedPrice||0)+" 元/m²",(d.fixedPrice||0)+" 元/m²",useA2.toFixed(2)+" m² ×"+(d.fixedCount||0),roundCent(useA2*(d.fixedPrice||0)*(d.fixedCount||0))]);
+    }
     // 梵境双玻地轨双轨双缓 +40
     if(isFanjingDoubleRail(d.doortype, d.series, d.track, d.rail)) allRows.push(["梵境双玻地轨双轨双缓","双缓加价（单向缓冲双向缓冲）","+40 元","—",40]);
     // 加锁（仅支持系列）
@@ -1608,12 +1635,12 @@ function clearAll(){
   state.tabs=[{cfg:null}];
   state.activeTab=0;
   Object.assign(state,{region:"national",doortype:"推拉门",series:null,color:null,glass:"单玻",
-    track:null,rail:null,cover:null,bagua:null,swingDir:"左内开",glassItems:[{name:"",perSqm:0}],locks:0,hinge2d:0});
+    track:null,rail:null,cover:null,bagua:null,swingDir:"左内开",glassItems:[{name:"",perSqm:0}],locks:0,hinge2d:0,fixedCount:0,fixedPrice:0});
   const defaults={"door-w":"1500","door-h":"2400","door-count":"1","set-w":"1500","set-h":"2400","set-count":"1",
+    "fixed-count":"0","fixed-price":"0",
     "wall-thk":"0","swing-wall":"24","gap-len":"0",
     "cust-name":"","cust-phone":"","cust-addr":""};
   Object.keys(defaults).forEach(id=>{ const el=document.getElementById(id); if(el) el.value=defaults[id]; });
-  const sd=document.getElementById("swing-dir"); if(sd) sd.value=cfg.swingDir||"左内开";
   renderGlassItems();
   render();
 }
