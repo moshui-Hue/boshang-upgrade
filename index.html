@@ -216,7 +216,67 @@
   .cust input{margin-bottom:10px;}
   .profile{font-size:11px; color:var(--sub); font-weight:400; margin-left:4px;}
   .quote-actions .btn:disabled{opacity:.65; cursor:default; transform:none;}
-  @media print{
+  /* ============ 移动端响应式 ============ */
+@media (max-width:768px){
+  .wrap{padding:12px 10px;}
+  header{flex-direction:column;align-items:flex-start;gap:8px;}
+  header h1{font-size:18px;}
+  .ver{font-size:11px;}
+  .grid{gap:12px;}
+  .card{padding:14px 14px;margin-bottom:12px;}
+  .card h2{font-size:14px;margin-bottom:10px;}
+  .step-no{width:20px;height:20px;font-size:11px;}
+  .opts{gap:6px;}
+  .opt{padding:7px 13px;font-size:12px;border-radius:18px;}
+  .inline{flex-direction:column;gap:8px;}
+  .inline .field{min-width:0;}
+  .field label{font-size:12px;margin-bottom:5px;}
+  .field input,.field select{font-size:14px;padding:8px 10px;}
+  .quote-actions{flex-wrap:wrap;gap:6px;}
+  .quote-actions .btn{flex:1;min-width:80px;font-size:13px;padding:9px 6px;}
+  .tab-bar{gap:4px;}
+  .tab-item{padding:6px 10px;font-size:11px;max-width:160px;}
+  .tab-info{max-width:80px;}
+  .tab-add{padding:6px 12px;font-size:12px;}
+  .door-chip{padding:6px 10px;font-size:11px;}
+  .door-chip-info{max-width:100px;}
+  .qc-card{padding:20px 18px;}
+  .qc-title{font-size:17px;}
+  .qc-row{font-size:12px;}
+  .qc-row .k{min-width:70px;font-size:11px;}
+  .qc-section-title{font-size:13px;}
+  .qc-items{grid-template-columns:1fr;}
+  .qc-table{font-size:12px;}
+  .qc-table th,.qc-table td{padding:5px 6px;}
+  .qc-total{font-size:18px;}
+  .modal-box{max-height:88vh;width:94vw;}
+  .modal-box h3{font-size:15px;}
+  .btn{padding:9px;font-size:13px;}
+  .btn.small{padding:6px 12px;font-size:12px;}
+  #quote-card .modal-box{padding:0;}
+  #quote-card-body{padding:16px 14px;}
+  .save-picker .modal-box,.save-picker-list{max-width:94vw;}
+  .save-picker-list label{flex-direction:column;align-items:flex-start;gap:4px;padding:8px;}
+  .save-picker-list label span{font-size:12px;}
+  #history-list .h-item{padding:10px 12px;}
+  .h-ops{flex-wrap:wrap;gap:4px;}
+  .h-ops .btn{font-size:11px;padding:5px 8px;}
+  .qa-item{padding:8px 10px;}
+  .qa-q,.qa-a{font-size:12px;}
+  .inline input,.inline select{font-size:14px;}
+  #glass-items .inline{flex-direction:column;}
+  #glass-items .field{min-width:0;}
+}
+@media (max-width:480px){
+  .wrap{padding:8px 6px;}
+  .card{padding:12px 10px;}
+  .opt{padding:6px 11px;font-size:11px;}
+  .quote-actions .btn{font-size:12px;padding:8px 4px;}
+  .qc-card{padding:16px 12px;}
+  .qc-row{font-size:11px;}
+  .qc-row .k{min-width:60px;}
+}
+@media print{
     body{background:#fff; padding:0;}
     .no-print{display:none !important;}
     .wrap{max-width:100%;}
@@ -268,7 +328,7 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.4.1</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.5.0</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
 
@@ -668,7 +728,7 @@ const REGIONS=[
   {id:"install", name:"临沂本地 · 含安装（C端业主）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="1.4.1";   // 系统升级版本号
+const APP_VERSION="1.5.0";   // 系统升级版本号
 // 升级源（多源：jsdelivr CDN 优先，GitHub Pages 兜底）
 const UPGRADE_SOURCES=[
   "https://cdn.jsdelivr.net/gh/moshui-Hue/boshang-upgrade@master/index.html",
