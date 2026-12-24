@@ -1698,7 +1698,7 @@ function doUpgrade(html, latest){
   document.body.appendChild(tip);
   // Electron 环境：通过 preload 通道写入 userData（index.html + main.js 都可升级）
   if(window.upgradeAPI && window.upgradeAPI.saveUpgrade){
-    window.upgradeAPI.saveUpgrade({ html:html, mainJs:(window.upgradeAPI&&window.upgradeAPI.mainJs)||null });
+    window.upgradeAPI.saveUpgrade(html);
     tip.textContent="升级成功！正在重启…";
     setTimeout(()=>location.reload(),800);
     return;
