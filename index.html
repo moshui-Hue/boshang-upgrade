@@ -340,7 +340,7 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.9.0</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.9.1</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
 
@@ -753,7 +753,7 @@ const REGIONS=[
   {id:"install", name:"临沂本地 · 含安装（C端业主）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="1.9.0";   // 系统升级版本号
+const APP_VERSION="1.9.1";   // 系统升级版本号
 // 升级源（多源：jsdelivr CDN 优先，GitHub Pages 兜底）
 const UPGRADE_SOURCES=[
   "https://cdn.jsdelivr.net/gh/moshui-Hue/boshang-upgrade@master/index.html",
@@ -966,8 +966,8 @@ function renderGlassItems(){
   // 玻璃加价行
   let html=state.glassItems.map((it,i)=>`
     <div class="inline" style="margin-bottom:8px;align-items:center;">
-      <div class="field" style="flex:2;"><input type="text" placeholder="玻璃名称（如：双面超白油砂钢化）" value="${it.name}" oninput="updateGlassItem(${i},'name',this.value)"></div>
-      <div class="field" style="flex:1;"><input type="number" placeholder="每平方加价（元）" value="${it.perSqm}" min="0" step="1" oninput="updateGlassItem(${i},'perSqm',this.value)"></div>
+      <div class="field" style="flex:2;"><input type="text" placeholder="玻璃名称（如：双面超白油砂钢化）" value="${it.name}" oninput="updateGlassItem(${i},'name',this.value)" onchange="updateGlassItem(${i},'name',this.value)"></div>
+      <div class="field" style="flex:1;"><input type="number" placeholder="每平方加价（元）" value="${it.perSqm}" min="0" step="1" oninput="updateGlassItem(${i},'perSqm',this.value)" onchange="updateGlassItem(${i},'perSqm',this.value)"></div>
       <button class="btn ghost small danger" onclick="removeGlassItem(${i})" style="margin:0;flex:none;">×</button>
     </div>
     ${it.perSqm>0?`<div class="hint" style="margin:-4px 0 8px 0;">${it.name||"未命名"}：${useArea.toFixed(2)}m² × ${it.perSqm}元 = ¥${(useArea*it.perSqm).toFixed(2)}</div>`:""}
@@ -988,12 +988,14 @@ function renderGlassItems(){
   }
   box.innerHTML=html;
 }
+let _glassTimer=null;
 function updateGlassItem(i,field,val){
   if(!state.glassItems) state.glassItems=[];
   if(field==="perSqm") state.glassItems[i][field]=parseFloat(val)||0;
   else state.glassItems[i][field]=val;
-  // 不调 renderGlassItems()——会重新渲染导致输入框失焦
-  renderQuote();
+  // 防抖：停止输入 300ms 后刷新报价单（避免输入中途重建 DOM）
+  clearTimeout(_glassTimer);
+  _glassTimer=setTimeout(()=>{ renderQuote(); },300);
 }
 function getExtraRows(){
   const isSlide=state.doortype==="推拉门"||state.doortype==="复古门·推拉";
