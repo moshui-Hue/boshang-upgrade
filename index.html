@@ -340,7 +340,7 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.9.2</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">1.9.3</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
 
@@ -753,7 +753,7 @@ const REGIONS=[
   {id:"install", name:"临沂本地 · 含安装（C端业主）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="1.9.2";   // 系统升级版本号
+const APP_VERSION="1.9.3";   // 系统升级版本号
 // 升级源（多源：jsdelivr CDN 优先，GitHub Pages 兜底）
 const UPGRADE_SOURCES=[
   "https://cdn.jsdelivr.net/gh/moshui-Hue/boshang-upgrade@master/index.html",
@@ -987,14 +987,12 @@ function renderGlassItems(){
   }
   box.innerHTML=html;
 }
-let _glassTimer=null;
 function updateGlassItem(i,field,val){
   if(!state.glassItems) state.glassItems=[];
   if(field==="perSqm") state.glassItems[i][field]=parseFloat(val)||0;
   else state.glassItems[i][field]=val;
-  // 防抖：停止输入 300ms 后刷新报价单（避免输入中途重建 DOM）
-  clearTimeout(_glassTimer);
-  _glassTimer=setTimeout(()=>{ renderQuote(); },300);
+  // 立即更新报价单（renderGlassItems 已从 render() 移除，不会打断输入）
+  renderQuote();
 }
 function getExtraRows(){
   const isSlide=state.doortype==="推拉门"||state.doortype==="复古门·推拉";
@@ -1003,10 +1001,10 @@ function getExtraRows(){
   const exact=w*h/1000000, a2=round2(exact);
   const useArea=Math.max(1.5,a2);
   const rows=[];
-  // 玻璃加价
+  // 玻璃加价（只要求单价>0，名称可选）
   if(state.glassItems){
-    state.glassItems.filter(it=>it.name && parseFloat(it.perSqm)>0)
-      .map(it=>[it.name+"（每平方+"+it.perSqm+"元）","","—",useArea.toFixed(2)+" m²",roundCent(useArea*it.perSqm)])
+    state.glassItems.filter(it=>parseFloat(it.perSqm)>0)
+      .map(it=>[(it.name||"玻璃加价")+"（每平方+"+it.perSqm+"元）","","—",useArea.toFixed(2)+" m²",roundCent(useArea*it.perSqm)])
       .forEach(r=>rows.push(r));
   }
   // 梵境双玻地轨双轨双缓 +40元
@@ -1329,7 +1327,7 @@ function showQuoteCard(){
     const doorRows=allRows.filter(r=>r[0].includes("门款"));
     const baguaRows=allRows.filter(r=>r[0].includes("包套")||r[0].includes("垭口")||r[0].includes("周长"));
     const glassRows=glassItems;
-    const otherRows=allRows.filter(r=>!r[0].includes("门款")&&!r[0].includes("包套")&&!r[0].includes("垭口")&&!r[0].includes("周长")&&!glassItems.some(g=>r[0].includes(g[0].split("（")[0])));
+    const otherRows=allRows.filter(r=>!r[0].includes("门款")&&!r[0].includes("包套")&&!r[0].includes("垭口")&&!r[0].includes("周长")&&!r[0].includes("每平方+"));
     body.innerHTML=`
       <div class="qc-card" id="qc-card-inner">
         <div class="qc-head">
@@ -1375,7 +1373,7 @@ function showQuoteCard(){
           <div class="qc-detail">
             <div class="qc-row"><span class="k">玻璃类型</span><span class="v">${state.glass}</span></div>
             <div class="qc-row"><span class="k">标配玻璃</span><span class="v">${stdGlass}</span></div>
-            ${glassRows.map(g=>`<div class="qc-row"><span class="k">${g[0].split("（")[0]}</span><span class="v">${g[1]} ｜ ${g[2]} ｜ ${g[3]} ｜ ¥${g[4].toLocaleString()}</span></div>`).join("")}
+            ${glassItems.map(g=>`<div class="qc-row"><span class="k">${g[0].split("（")[0]}</span><span class="v">${g[1]} ｜ ${g[2]} ｜ ${g[3]} ｜ ¥${g[4].toLocaleString()}</span></div>`).join("")}
           </div>
         </div>
         ${otherRows.length||otherItems.length?`<div class="qc-section">
