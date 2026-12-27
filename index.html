@@ -340,7 +340,7 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">2.1.0</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">2.1.1</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
 
@@ -906,7 +906,7 @@ const REGIONS=[
   {id:"dingliguB", name:"顶立固 · B端（经销商价）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="2.1.0";   // 系统升级版本号
+const APP_VERSION="2.1.1";   // 系统升级版本号
 // 升级源（多源：jsdelivr CDN 优先，GitHub Pages 兜底）
 const UPGRADE_SOURCES=[
   "https://cdn.jsdelivr.net/gh/moshui-Hue/boshang-upgrade@master/index.html",
@@ -923,13 +923,26 @@ const state={region:"national", doortype:"推拉门", series:null, color:null, g
 function opts(id, items, getLabel, onPick, selected, onDeselect, clsFn){
   const box=document.getElementById(id);
   box.innerHTML="";
+  const sel=document.createElement("select");
+  sel.className="glass-select";
+  sel.style.cssText="width:100%;padding:8px 12px;border:.5px solid rgba(255,255,255,.3);border-radius:10px;background:rgba(255,255,255,.15);color:#3a3530;font-size:14px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);appearance:none;-webkit-appearance:none;cursor:pointer;";
+  // 占位项
+  const ph=document.createElement("option");
+  ph.value=""; ph.textContent="请选择…"; ph.style.color="#9ca3af";
+  sel.appendChild(ph);
   items.forEach((it)=>{
-    const d=document.createElement("div");
-    d.className="opt"+((selected&&selected===it)? " on":"")+((clsFn&&clsFn(it))?" "+clsFn(it):"");
-    d.textContent=getLabel(it);
-    d.onclick=()=>{ if(selected===it && onDeselect){ onDeselect(it); } else { onPick(it); } render(); };
-    box.appendChild(d);
+    const o=document.createElement("option");
+    o.value=it; o.textContent=getLabel(it);
+    if(selected===it) o.selected=true;
+    sel.appendChild(o);
   });
+  sel.onchange=()=>{
+    const val=sel.value;
+    if(val===""){ if(onDeselect && selected) onDeselect(selected); }
+    else { onPick(val); }
+    render();
+  };
+  box.appendChild(sel);
 }
 
 function currentTable(){
