@@ -340,7 +340,7 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">2.1.8</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">2.1.9</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
 
@@ -908,7 +908,7 @@ const REGIONS=[
   {id:"dingliguB", name:"顶立固 · B端（经销商价）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="2.1.8";   // 系统升级版本号
+const APP_VERSION="2.1.9";   // 系统升级版本号
 // 升级源（多源：jsdelivr CDN 优先，GitHub Pages 兜底）
 const UPGRADE_SOURCES=[
   "https://cdn.jsdelivr.net/gh/moshui-Hue/boshang-upgrade@master/index.html",
@@ -925,6 +925,8 @@ const state={region:"national", doortype:"推拉门", series:null, color:null, g
 function opts(id, items, getLabel, onPick, selected, onDeselect, clsFn){
   const box=document.getElementById(id);
   box.innerHTML="";
+  // 清理 body 上残留的旧下拉列表
+  document.querySelectorAll("body > div[style*='position:fixed'][style*='max-height:300px']").forEach(l=>l.remove());
   const wrap=document.createElement("div");
   wrap.style.cssText="position:relative;width:100%;";
   // 触发器
@@ -966,10 +968,10 @@ function opts(id, items, getLabel, onPick, selected, onDeselect, clsFn){
   };
   // 点击外部关闭（全局只注册一次）
   if(!window._optsDocClick){
-    window._optsDocClick=(e)=>{ document.querySelectorAll(".grid .opts > div[style*='position:relative'] > div[style*='position:absolute']").forEach(l=>l.style.display="none"); };
+    window._optsDocClick=(e)=>{ document.querySelectorAll("body > div[style*='position:fixed'][style*='max-height:300px']").forEach(l=>l.style.display="none"); };
     document.addEventListener("click", window._optsDocClick);
   }
-  wrap.appendChild(trigger); wrap.appendChild(list);
+  wrap.appendChild(trigger); document.body.appendChild(list);
   box.appendChild(wrap);
 }
 function currentTable(){
