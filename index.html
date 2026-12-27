@@ -340,7 +340,7 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">2.1.2</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">2.1.3</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
 
@@ -447,7 +447,6 @@
             <div class="opts" id="bagua-opts"></div>
           </div>
           <div id="bagua-input-field" style="display:none">
-            <div class="field" id="bagua-wall-field"><label>墙厚（mm，半包带扣板超180 / 双包套超240 才加价）</label><input type="number" id="wall-thk" value="0" min="0" step="0.5"></div>
             <div class="field" id="bagua-gap-field" style="display:none"><label>垭口长度（米）</label><input type="number" id="gap-len" value="0" min="0" step="0.1"></div>
           </div>
         </div>
@@ -460,11 +459,13 @@
           <div class="field"><label>门洞高（mm）</label><input type="number" id="door-h" value="2400" min="100" step="10"></div>
           <div class="field"><label>门洞宽（mm）</label><input type="number" id="door-w" value="1500" min="100" step="10"></div>
           <div class="field"><label>门扇数量（扇）</label><input type="number" id="door-count" value="1" min="1" step="1"></div>
+          <div class="field"><label>墙厚（mm）</label><input type="number" id="wall-thk" value="0" min="0" step="0.5"></div>
         </div>
         <div id="size-set" class="inline" style="display:none">
           <div class="field"><label>门洞高（mm）</label><input type="number" id="set-h" value="2400" min="100" step="10"></div>
           <div class="field"><label>门洞宽（mm）</label><input type="number" id="set-w" value="1500" min="100" step="10"></div>
           <div class="field"><label>门数量（套）</label><input type="number" id="set-count" value="1" min="1" step="1"></div>
+          <div class="field"><label>墙厚（mm）</label><input type="number" id="swing-wall" value="240" min="0" step="0.5"></div>
           <div class="field"><label>开向</label><select id="swing-dir"><option value="左内开">左内开</option><option value="右内开">右内开</option><option value="左外开">左外开</option><option value="右外开">右外开</option></select></div>
         </div>
         <div id="swing-wall-field" style="display:none">
@@ -907,7 +908,7 @@ const REGIONS=[
   {id:"dingliguB", name:"顶立固 · B端（经销商价）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="2.1.2";   // 系统升级版本号
+const APP_VERSION="2.1.3";   // 系统升级版本号
 // 升级源（多源：jsdelivr CDN 优先，GitHub Pages 兜底）
 const UPGRADE_SOURCES=[
   "https://cdn.jsdelivr.net/gh/moshui-Hue/boshang-upgrade@master/index.html",
@@ -1073,11 +1074,9 @@ function render(){
     opts("bagua-opts",baguaList,v=>v,v=>state.bagua=v, state.bagua, v=>state.bagua=null);
     // 附加输入按包套类型动态显示：双包/半包看墙厚，垭口看长度，单包无需输入
     const biField=document.getElementById("bagua-input-field");
-    const biWall=document.getElementById("bagua-wall-field");
     const biGap=document.getElementById("bagua-gap-field");
-    if(state.bagua==="垭口蜂窝板空套"){ biField.style.display=""; biWall.style.display="none"; biGap.style.display=""; }
-    else if(state.bagua==="单包套"||!state.bagua){ biField.style.display="none"; }
-    else { biField.style.display=""; biWall.style.display=""; biGap.style.display="none"; }
+    if(state.bagua==="垭口蜂窝板空套"){ biField.style.display=""; biGap.style.display=""; }
+    else { biField.style.display="none"; }
   }else if(!isSlide){
     opts("cover-opts",["单包","双包"],v=>v+"套",v=>state.cover=v, state.cover, v=>state.cover=null);
   }
@@ -1251,7 +1250,7 @@ function calcDoorTotal(cfg){
       const peri=(h*2+w)/1000;
       let perM=BAGUA[cfg.region||"national"][cfg.bagua];
       const wall=cfg.wall||0, baseThk=BAGUA_BASE[cfg.bagua];
-      if(baseThk!==null && wall>baseThk) perM+=Math.ceil((wall-baseThk)/5)*10;
+      if(baseThk!==null && wall>baseThk) perM+=Math.ceil((wall-baseThk)/50)*10;
       const len=cfg.bagua==="垭口蜂窝板空套"?(cfg.gap||0):peri;
       if(len>0) total+=roundCent(len*perM);
     }
@@ -1272,8 +1271,8 @@ function calcDoorTotal(cfg){
     }
     if(!isSlide && cfg.cover==="双包"){
       const wall=cfg.wall||0;
-      if(wall>24){
-        const steps=Math.ceil((wall-24)/5);
+      if(wall>240){
+        const steps=Math.ceil((wall-240)/50);
         if(mode==="sq") total+=roundCent(steps*10*Math.max(1.5,round2(exact))*count);
         else total+=steps*50*count;
       }
@@ -1395,7 +1394,7 @@ function renderQuote(){
       let perM=BAGUA[state.region][state.bagua], wallNote="";
       const wall=num("wall-thk"), baseThk=BAGUA_BASE[state.bagua];
       if(baseThk!==null && wall>baseThk){
-        const steps=Math.ceil((wall-baseThk)/5);
+        const steps=Math.ceil((wall-baseThk)/50);
         perM=perM+steps*10;
         wallNote="（墙厚"+wall+"mm超基准"+baseThk+"，每超50mm+10元/米）";
       }
@@ -1430,8 +1429,8 @@ function renderQuote(){
     }
     if(state.cover==="双包"){
       const wall=num("swing-wall");
-      if(wall>24){
-        const steps=Math.ceil((wall-24)/5);
+      if(wall>240){
+        const steps=Math.ceil((wall-240)/50);
         let fee, note;
         if(pricingMode()==="sq"){ fee=roundCent(steps*10*Math.max(1.5,round2(exact))*count); note=steps+"档 × 10元/m²"; }
         else{ fee=steps*50*count; note=steps+"档 × 50元/套"; }
@@ -1529,7 +1528,7 @@ function showQuoteCard(){
         const peri=(h*2+w)/1000;
         let perM=BAGUA[state.region][state.bagua];
         const wall=num("wall-thk"), baseThk=BAGUA_BASE[state.bagua];
-        if(baseThk!==null && wall>baseThk) perM+=Math.ceil((wall-baseThk)/5)*10;
+        if(baseThk!==null && wall>baseThk) perM+=Math.ceil((wall-baseThk)/50)*10;
         baguaPerM=perM;
         baguaLen=state.bagua==="垭口蜂窝板空套"?num("gap-len"):peri;
         baguaTotal=roundCent(baguaLen*perM);
@@ -1822,7 +1821,7 @@ function buildRecord(doors){
         const peri=(h*2+w)/1000;
         let perM=BAGUA[d.region||"national"][d.bagua];
         const wall=d.wall||0, baseThk=BAGUA_BASE[d.bagua];
-        if(baseThk!==null && wall>baseThk) perM+=Math.ceil((wall-baseThk)/5)*10;
+        if(baseThk!==null && wall>baseThk) perM+=Math.ceil((wall-baseThk)/50)*10;
         const len=d.bagua==="垭口蜂窝板空套"?(d.gap||0):peri;
         if(len>0) allRows.push([d.bagua,"周长 "+peri.toFixed(3)+" m",perM+" 元/米",len.toFixed(2)+" m",roundCent(len*perM)]);
       }
@@ -1848,8 +1847,8 @@ function buildRecord(doors){
       }
       if(d.cover==="双包"){
         const wall=d.wall||0;
-        if(wall>24){
-          const steps=Math.ceil((wall-24)/5);
+        if(wall>240){
+          const steps=Math.ceil((wall-240)/50);
           if(mode==="sq") allRows.push(["双包套墙厚加价",wall+"mm",steps+"档 × 10元/m²",count+" 套",roundCent(steps*10*Math.max(1.5,round2(exact))*count)]);
           else allRows.push(["双包套墙厚加价",wall+"mm",steps+"档 × 50元/套",count+" 套",steps*50*count]);
         }
