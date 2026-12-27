@@ -340,7 +340,7 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">2.0.1</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">2.1.0</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
 
@@ -355,7 +355,27 @@
         <h2><span class="step-no">1</span>客户所在地 <span class="tag">决定用哪套价格表</span></h2>
         <div class="field">
           <div class="opts" id="region-opts"></div>
+          <div class="opts" id="custom-btn-opts" style="margin-top:8px;"></div>
         </div>
+      </div>
+      <!-- 自定义模式输入区 -->
+      <div class="card" id="custom-card" style="display:none">
+        <h2><span class="step-no">2</span>自定义配置</h2>
+        <div class="inline">
+          <div class="field"><label>门型</label><input type="text" id="custom-doortype" placeholder="如：推拉门"></div>
+          <div class="field"><label>产品系列</label><input type="text" id="custom-series" placeholder="如：臻惠系列"></div>
+          <div class="field"><label>颜色</label><input type="text" id="custom-color" placeholder="如：肌肤黑"></div>
+        </div>
+        <div class="inline" style="margin-top:8px;">
+          <div class="field"><label>门洞高（mm）</label><input type="number" id="custom-h" value="2400" min="100" step="10"></div>
+          <div class="field"><label>门洞宽（mm）</label><input type="number" id="custom-w" value="1500" min="100" step="10"></div>
+          <div class="field"><label>门扇数量</label><input type="number" id="custom-count" value="1" min="1" step="1"></div>
+        </div>
+        <div class="inline" style="margin-top:8px;">
+          <div class="field"><label>单价（元/m²）</label><input type="number" id="custom-price" value="0" min="0" step="1" placeholder="填单价后按此价计算"></div>
+          <div class="field"><label>包套方式</label><input type="text" id="custom-cover" placeholder="如：单包套/双包套/不需要"></div>
+        </div>
+        <div class="hint">自定义模式：手动填入所有参数和单价，系统按您填的单价×面积计算，不走价格表。</div>
       </div>
 
       <!-- 2 门型 -->
@@ -426,7 +446,7 @@
             <div class="opts" id="bagua-opts"></div>
           </div>
           <div id="bagua-input-field" style="display:none">
-            <div class="field" id="bagua-wall-field"><label>墙厚（公分，半包带扣板超18 / 双包套超24 才加价）</label><input type="number" id="wall-thk" value="0" min="0" step="0.5"></div>
+            <div class="field" id="bagua-wall-field"><label>墙厚（mm，半包带扣板超180 / 双包套超240 才加价）</label><input type="number" id="wall-thk" value="0" min="0" step="0.5"></div>
             <div class="field" id="bagua-gap-field" style="display:none"><label>垭口长度（米）</label><input type="number" id="gap-len" value="0" min="0" step="0.1"></div>
           </div>
         </div>
@@ -436,18 +456,18 @@
       <div class="card">
         <h2><span class="step-no">7</span>门洞尺寸与数量</h2>
         <div id="size-slider" class="inline">
-          <div class="field"><label>门洞宽（mm）</label><input type="number" id="door-w" value="1500" min="100" step="10"></div>
           <div class="field"><label>门洞高（mm）</label><input type="number" id="door-h" value="2400" min="100" step="10"></div>
+          <div class="field"><label>门洞宽（mm）</label><input type="number" id="door-w" value="1500" min="100" step="10"></div>
           <div class="field"><label>门扇数量（扇）</label><input type="number" id="door-count" value="1" min="1" step="1"></div>
         </div>
         <div id="size-set" class="inline" style="display:none">
-          <div class="field"><label>门洞宽（mm）</label><input type="number" id="set-w" value="1500" min="100" step="10"></div>
           <div class="field"><label>门洞高（mm）</label><input type="number" id="set-h" value="2400" min="100" step="10"></div>
+          <div class="field"><label>门洞宽（mm）</label><input type="number" id="set-w" value="1500" min="100" step="10"></div>
           <div class="field"><label>门数量（套）</label><input type="number" id="set-count" value="1" min="1" step="1"></div>
           <div class="field"><label>开向</label><select id="swing-dir"><option value="左内开">左内开</option><option value="右内开">右内开</option><option value="左外开">左外开</option><option value="右外开">右外开</option></select></div>
         </div>
         <div id="swing-wall-field" style="display:none">
-          <div class="field"><label>双包套墙厚（公分，仅双包套超出 24 公分加价）</label><input type="number" id="swing-wall" value="24" min="0" step="0.5"></div>
+          <div class="field"><label>双包套墙厚（mm，仅双包套超出 240mm 加价）</label><input type="number" id="swing-wall" value="240" min="0" step="0.5"></div>
         </div>
         <div class="hint" id="area-hint"></div>
       </div>
@@ -493,7 +513,7 @@
       <div id="quote-body">
         <div class="empty">请依次完成上方选择，报价将实时生成。点「+1」可新建一扇门。</div>
       </div>
-      <div class="note no-print">计价口径（内部参考，不随单据打印）：按平方系列 面积不足1.5m²按1.5m²；按套系列 限1.7m²、超出走系数折算（系数四舍五入两位，门款用精确面积不舍入、金额保留到分）。平开门包套已含在价内；推拉门包套按周长另收。双包套墙厚超24公分，每超5公分：按套系列+50元/套，梵境按平方+10元/m²。</div>
+      <div class="note no-print">计价口径（内部参考，不随单据打印）：按平方系列 面积不足1.5m²按1.5m²；按套系列 限1.7m²、超出走系数折算（系数四舍五入两位，门款用精确面积不舍入、金额保留到分）。平开门包套已含在价内；推拉门包套按周长另收。双包套墙厚超240mm，每超50mm：按套系列+50元/套，梵境按平方+10元/m²。</div>
     </div>
   </div>
 </div>
@@ -676,7 +696,7 @@ const BAGUA = {
   dingliguC:{单包套:35, 半包带扣板:45, 双包套:80, 垭口蜂窝板空套:90},
   dingliguB:{单包套:35, 半包带扣板:45, 双包套:80, 垭口蜂窝板空套:90},
 };
-const BAGUA_BASE = {单包套:null, 半包带扣板:18, 双包套:24, 垭口蜂窝板空套:null}; // 墙厚基准（公分）；null=无墙厚阶梯（一口价）
+const BAGUA_BASE = {单包套:null, 半包带扣板:180, 双包套:240, 垭口蜂窝板空套:null}; // 墙厚基准（mm）；null=无墙厚阶梯（一口价）
 
 function buildTables(){
   const BASE = {
@@ -886,7 +906,7 @@ const REGIONS=[
   {id:"dingliguB", name:"顶立固 · B端（经销商价）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="2.0.1";   // 系统升级版本号
+const APP_VERSION="2.1.0";   // 系统升级版本号
 // 升级源（多源：jsdelivr CDN 优先，GitHub Pages 兜底）
 const UPGRADE_SOURCES=[
   "https://cdn.jsdelivr.net/gh/moshui-Hue/boshang-upgrade@master/index.html",
@@ -898,7 +918,7 @@ let UPGRADE_URL=UPGRADE_SOURCES[0];
 const state={region:"national", doortype:"推拉门", series:null, color:null, glass:"单玻",
   track:null, rail:null, cover:null, bagua:null, swingDir:"左内开",
   tabs:[{cfg:null}], activeTab:0, glassItems:[{name:"",perSqm:0}], locks:0, hinge2d:0,
-  fixedSash:false, fixedSashPrice:0};
+  fixedSash:false, fixedSashPrice:0, customMode:false};
 
 function opts(id, items, getLabel, onPick, selected, onDeselect, clsFn){
   const box=document.getElementById(id);
@@ -955,7 +975,15 @@ const round2 = v => Math.round(v*100)/100;   // 四舍五入两位
 const roundCent = v => Math.round(v*100)/100; // 金额保留到分
 
 function render(){
-  opts("region-opts",REGIONS,r=>r.name,r=>state.region=r.id,REGIONS.find(r=>r.id===state.region),v=>state.region=null);
+  opts("region-opts",REGIONS,r=>r.name,r=>{state.region=r.id; state.customMode=false;},REGIONS.find(r=>r.id===state.region),v=>state.region=null);
+  // 自定义按钮
+  const customBtn=document.createElement("div");
+  customBtn.className="opt"+(state.customMode?" on":"");
+  customBtn.textContent="自定义（手动填入）";
+  customBtn.onclick=()=>{ state.customMode=!state.customMode; render(); };
+  const cbo=document.getElementById("custom-btn-opts");
+  cbo.innerHTML="";
+  cbo.appendChild(customBtn);
   opts("doortype-opts",DOORTYPES,v=>v,v=>{state.doortype=v; state.series=null; state.color=null; state.track=null; state.rail=null; state.cover=null; state.bagua=null;},
     state.doortype,v=>{state.doortype=null; state.series=null; state.color=null; state.track=null; state.rail=null; state.cover=null; state.bagua=null;});
   const seriesList=Object.keys(currentTable());
@@ -994,6 +1022,19 @@ function render(){
     document.getElementById("glass-hint").textContent="单玻标配：超白玻、超白油砂、欧灰、欧灰油砂（不加价）。双玻标配：白玻、白油砂、欧灰（单层）。双面超白油砂钢化按第8步加价。";
   } else {
     glassCard.style.display="none";
+  }
+  // 自定义模式：隐藏普通选择卡片
+  const customCard=document.getElementById("custom-card");
+  if(state.customMode){
+    customCard.style.display="";
+    document.querySelectorAll(".grid > .no-print .card").forEach(c=>{
+      if(c.id!=="custom-card" && !c.closest("#quote-card")) c.style.display="none";
+    });
+    renderCustomQuote();
+    return;
+  } else {
+    customCard.style.display="none";
+    document.querySelectorAll(".grid > .no-print .card").forEach(c=>{ c.style.display=""; });
   }
   const isSlide = state.doortype==="推拉门"||state.doortype==="复古门·推拉";
   const specCard=document.getElementById("spec-card");
@@ -1238,6 +1279,44 @@ function calcDoorTotal(cfg){
   return roundCent(total);
 }
 
+function renderCustomQuote(){
+  const body=document.getElementById("quote-body");
+  const cust=[document.getElementById("cust-name").value,document.getElementById("cust-phone").value,document.getElementById("cust-addr").value].filter(Boolean).join(" ｜ ");
+  const w=Math.max(100,num("custom-w")), h=Math.max(100,num("custom-h"));
+  const count=Math.max(1,num("custom-count"));
+  const fp=num("custom-price");
+  const doortype=document.getElementById("custom-doortype").value||"";
+  const series=document.getElementById("custom-series").value||"";
+  const color=document.getElementById("custom-color").value||"";
+  const cover=document.getElementById("custom-cover").value||"";
+  if(fp<=0){
+    body.innerHTML='<div class="empty">请填写单价（元/m²），系统按单价×面积计算。</div>';
+    currentRows=[]; currentTotal=0; renderTabs(); return;
+  }
+  const exact=w*h/1000000, a2=round2(exact);
+  const useA=Math.max(1.5,a2);
+  const fee=roundCent(useA*fp*count);
+  currentRows=[["门款（自定义）",doortype+" · "+series,color,useA.toFixed(2)+" m² ×"+count,fee]];
+  currentTotal=fee;
+  body.classList.remove("quote-anim"); void body.offsetWidth; body.classList.add("quote-anim");
+  body.innerHTML=`
+    ${cust?`<div class="hint" style="margin-bottom:10px">${cust}</div>`:""}
+    <div class="cfg">
+      <div><span class="k">门型</span><span>${doortype||"—"}</span></div>
+      <div><span class="k">产品系列</span><span>${series||"—"}</span></div>
+      <div><span class="k">颜色</span><span>${color||"—"}</span></div>
+      <div><span class="k">包套方式</span><span>${cover||"—"}</span></div>
+      <div><span class="k">门洞尺寸</span><span>${h} × ${w} mm</span></div>
+      <div><span class="k">数量</span><span>${count} ${doortype.includes("推拉")?"扇":"套"}</span></div>
+    </div>
+    <table>
+      <tr><th>项目</th><th>规格</th><th class="r">单价</th><th class="r">数量</th><th class="r">金额</th></tr>
+      <tr><td>门款（自定义）</td><td>${doortype} · ${series}</td><td class="r">${fp} 元/m²</td><td class="r">${useA.toFixed(2)} m² ×${count}</td><td class="r">${fee.toLocaleString()}</td></tr>
+    </table>
+    <div class="total">¥ ${fee.toLocaleString()}</div>`;
+  renderTabs();
+}
+
 function renderQuote(){
   const body=document.getElementById("quote-body");
   const cust=[document.getElementById("cust-name").value,document.getElementById("cust-phone").value,document.getElementById("cust-addr").value].filter(Boolean).join(" ｜ ");
@@ -1299,7 +1378,7 @@ function renderQuote(){
       if(baseThk!==null && wall>baseThk){
         const steps=Math.ceil((wall-baseThk)/5);
         perM=perM+steps*10;
-        wallNote="（墙厚"+wall+"公分超基准"+baseThk+"，每超5公分+10元/米）";
+        wallNote="（墙厚"+wall+"mm超基准"+baseThk+"，每超50mm+10元/米）";
       }
       const gapLen=num("gap-len");
       const len=state.bagua==="垭口蜂窝板空套"?gapLen:peri;
@@ -1338,7 +1417,7 @@ function renderQuote(){
         if(pricingMode()==="sq"){ fee=roundCent(steps*10*Math.max(1.5,round2(exact))*count); note=steps+"档 × 10元/m²"; }
         else{ fee=steps*50*count; note=steps+"档 × 50元/套"; }
         total+=fee;
-        rows.push(["双包套墙厚加价", wall+"公分（超24公分"+steps+"档）", note, count+" 套", fee]);
+        rows.push(["双包套墙厚加价", wall+"mm（超240mm"+steps+"档）", note, count+" 套", fee]);
       }
     }
   }
@@ -1752,8 +1831,8 @@ function buildRecord(doors){
         const wall=d.wall||0;
         if(wall>24){
           const steps=Math.ceil((wall-24)/5);
-          if(mode==="sq") allRows.push(["双包套墙厚加价",wall+"公分",steps+"档 × 10元/m²",count+" 套",roundCent(steps*10*Math.max(1.5,round2(exact))*count)]);
-          else allRows.push(["双包套墙厚加价",wall+"公分",steps+"档 × 50元/套",count+" 套",steps*50*count]);
+          if(mode==="sq") allRows.push(["双包套墙厚加价",wall+"mm",steps+"档 × 10元/m²",count+" 套",roundCent(steps*10*Math.max(1.5,round2(exact))*count)]);
+          else allRows.push(["双包套墙厚加价",wall+"mm",steps+"档 × 50元/套",count+" 套",steps*50*count]);
         }
       }
     }
