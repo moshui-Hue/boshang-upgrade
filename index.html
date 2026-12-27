@@ -340,7 +340,7 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">2.1.1</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">2.1.2</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
 
@@ -376,6 +376,7 @@
           <div class="field"><label>包套方式</label><input type="text" id="custom-cover" placeholder="如：单包套/双包套/不需要"></div>
         </div>
         <div class="hint">自定义模式：手动填入所有参数和单价，系统按您填的单价×面积计算，不走价格表。</div>
+        <button class="btn" style="width:100%;margin-top:12px;padding:12px;" onclick="exitCustomMode()">← 返回主页</button>
       </div>
 
       <!-- 2 门型 -->
@@ -906,7 +907,7 @@ const REGIONS=[
   {id:"dingliguB", name:"顶立固 · B端（经销商价）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="2.1.1";   // 系统升级版本号
+const APP_VERSION="2.1.2";   // 系统升级版本号
 // 升级源（多源：jsdelivr CDN 优先，GitHub Pages 兜底）
 const UPGRADE_SOURCES=[
   "https://cdn.jsdelivr.net/gh/moshui-Hue/boshang-upgrade@master/index.html",
@@ -1290,6 +1291,11 @@ function calcDoorTotal(cfg){
   // 二维合页（仅支持系列）
   if(supportsHinge2d(cfg.doortype, cfg.series) && (cfg.hinge2d||0)>0) total+=(cfg.hinge2d||0)*20;
   return roundCent(total);
+}
+
+function exitCustomMode(){
+  state.customMode=false;
+  render();
 }
 
 function renderCustomQuote(){
