@@ -340,7 +340,7 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">2.1.6</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">2.1.7</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
 
@@ -908,7 +908,7 @@ const REGIONS=[
   {id:"dingliguB", name:"顶立固 · B端（经销商价）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="2.1.6";   // 系统升级版本号
+const APP_VERSION="2.1.7";   // 系统升级版本号
 // 升级源（多源：jsdelivr CDN 优先，GitHub Pages 兜底）
 const UPGRADE_SOURCES=[
   "https://cdn.jsdelivr.net/gh/moshui-Hue/boshang-upgrade@master/index.html",
@@ -929,9 +929,9 @@ function opts(id, items, getLabel, onPick, selected, onDeselect, clsFn){
   wrap.style.cssText="position:relative;width:100%;";
   // 触发器
   const trigger=document.createElement("div");
-  trigger.style.cssText="width:100%;padding:8px 12px;border:.5px solid rgba(255,255,255,.3);border-radius:10px;background:rgba(255,255,255,.15);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#3a3530;font-size:14px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none;";
+  trigger.style.cssText="width:100%;padding:10px 14px;border:.5px solid rgba(255,255,255,.3);border-radius:10px;background:rgba(255,255,255,.15);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#3a3530;font-size:15px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none;";
   const labelSpan=document.createElement("span");
-  labelSpan.style.cssText="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+  labelSpan.style.cssText="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;";
   labelSpan.textContent=(selected&&getLabel)?getLabel(selected):"请选择…";
   if(!selected) labelSpan.style.color="#9ca3af";
   const arrow=document.createElement("span");
@@ -939,16 +939,16 @@ function opts(id, items, getLabel, onPick, selected, onDeselect, clsFn){
   trigger.appendChild(labelSpan); trigger.appendChild(arrow);
   // 弹出列表
   const list=document.createElement("div");
-  list.style.cssText="position:absolute;top:calc(100% + 4px);left:0;right:0;max-height:200px;overflow-y:auto;background:rgba(255,255,255,.2);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:.5px solid rgba(255,255,255,.3);border-radius:10px;display:none;z-index:999;padding:4px 0;";
+  list.style.cssText="position:absolute;top:calc(100% + 4px);left:0;right:0;max-height:300px;overflow-y:auto;background:rgba(255,255,255,.25);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:.5px solid rgba(255,255,255,.4);border-radius:10px;display:none;z-index:9999;padding:6px 0;box-shadow:0 8px 32px rgba(0,0,0,.15);";
   // 占位项
   const ph=document.createElement("div");
-  ph.style.cssText="padding:7px 12px;color:#9ca3af;font-size:13px;cursor:pointer;";
+  ph.style.cssText="padding:9px 14px;color:#9ca3af;font-size:14px;cursor:pointer;";
   ph.textContent="请选择…";
   ph.onclick=(e)=>{ e.stopPropagation(); list.style.display="none"; labelSpan.textContent="请选择…"; labelSpan.style.color="#9ca3af"; if(onDeselect&&selected) onDeselect(selected); render(); };
   list.appendChild(ph);
   items.forEach((it)=>{
     const item=document.createElement("div");
-    item.style.cssText="padding:7px 12px;color:#3a3530;font-size:13px;cursor:pointer;transition:background .15s;";
+    item.style.cssText="padding:9px 14px;color:#3a3530;font-size:14px;cursor:pointer;transition:background .15s;";
     item.textContent=getLabel(it);
     item.onmouseenter=()=>{ item.style.background="rgba(255,255,255,.2)"; };
     item.onmouseleave=()=>{ item.style.background="transparent"; };
