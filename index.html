@@ -340,7 +340,7 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">2.1.3</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">2.1.4</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
 
@@ -908,7 +908,7 @@ const REGIONS=[
   {id:"dingliguB", name:"顶立固 · B端（经销商价）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="2.1.3";   // 系统升级版本号
+const APP_VERSION="2.1.4";   // 系统升级版本号
 // 升级源（多源：jsdelivr CDN 优先，GitHub Pages 兜底）
 const UPGRADE_SOURCES=[
   "https://cdn.jsdelivr.net/gh/moshui-Hue/boshang-upgrade@master/index.html",
@@ -1048,8 +1048,8 @@ function render(){
     renderCustomQuote();
     return;
   } else {
-    customCard.style.display="none";
     document.querySelectorAll(".grid > .no-print .card").forEach(c=>{ c.style.display=""; });
+    customCard.style.display="none";
   }
   const isSlide = state.doortype==="推拉门"||state.doortype==="复古门·推拉";
   const specCard=document.getElementById("spec-card");
