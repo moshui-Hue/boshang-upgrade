@@ -340,7 +340,7 @@
   <header>
     <div>
       <h1>博尚家居 · 门窗报价软件</h1>
-      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">2.1.7</span> ｜ 三套报价表已内嵌</div>
+      <div class="ver no-print">价格版本：2026-7.7 版 ｜ 软件版本 v<span id="app-ver">2.1.8</span> ｜ 三套报价表已内嵌</div>
     </div>
     <div class="no-print" style="display:flex;gap:8px;">
 
@@ -908,7 +908,7 @@ const REGIONS=[
   {id:"dingliguB", name:"顶立固 · B端（经销商价）"},
 ];
 const DOORTYPES=["推拉门","平开门","复古门·推拉","复古门·平开"];
-const APP_VERSION="2.1.7";   // 系统升级版本号
+const APP_VERSION="2.1.8";   // 系统升级版本号
 // 升级源（多源：jsdelivr CDN 优先，GitHub Pages 兜底）
 const UPGRADE_SOURCES=[
   "https://cdn.jsdelivr.net/gh/moshui-Hue/boshang-upgrade@master/index.html",
@@ -939,7 +939,7 @@ function opts(id, items, getLabel, onPick, selected, onDeselect, clsFn){
   trigger.appendChild(labelSpan); trigger.appendChild(arrow);
   // 弹出列表
   const list=document.createElement("div");
-  list.style.cssText="position:absolute;top:calc(100% + 4px);left:0;right:0;max-height:300px;overflow-y:auto;background:rgba(255,255,255,.25);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:.5px solid rgba(255,255,255,.4);border-radius:10px;display:none;z-index:9999;padding:6px 0;box-shadow:0 8px 32px rgba(0,0,0,.15);";
+  list.style.cssText="position:fixed;max-height:300px;overflow-y:auto;background:rgba(255,255,255,.25);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:.5px solid rgba(255,255,255,.4);border-radius:10px;display:none;z-index:99999;padding:6px 0;box-shadow:0 8px 32px rgba(0,0,0,.15);";
   // 占位项
   const ph=document.createElement("div");
   ph.style.cssText="padding:9px 14px;color:#9ca3af;font-size:14px;cursor:pointer;";
@@ -955,7 +955,15 @@ function opts(id, items, getLabel, onPick, selected, onDeselect, clsFn){
     item.onclick=(e)=>{ e.stopPropagation(); list.style.display="none"; labelSpan.textContent=getLabel(it); labelSpan.style.color="#3a3530"; onPick(it); render(); };
     list.appendChild(item);
   });
-  trigger.onclick=(e)=>{ e.stopPropagation(); list.style.display=(list.style.display==="block")?"none":"block"; };
+  trigger.onclick=(e)=>{
+    e.stopPropagation();
+    if(list.style.display==="block"){ list.style.display="none"; return; }
+    const rect=trigger.getBoundingClientRect();
+    list.style.left=rect.left+"px";
+    list.style.top=(rect.bottom+4)+"px";
+    list.style.width=rect.width+"px";
+    list.style.display="block";
+  };
   // 点击外部关闭（全局只注册一次）
   if(!window._optsDocClick){
     window._optsDocClick=(e)=>{ document.querySelectorAll(".grid .opts > div[style*='position:relative'] > div[style*='position:absolute']").forEach(l=>l.style.display="none"); };
